@@ -1,0 +1,10 @@
+TERMUX_PKG_HOMEPAGE=https://gitlab.freedesktop.org/xorg/lib/libxcb-errors
+TERMUX_PKG_DESCRIPTION="XCB utility library that gives human readable names to error, event and request codes"
+TERMUX_PKG_LICENSE="MIT"
+TERMUX_PKG_MAINTAINER="@termux"
+TERMUX_PKG_VERSION="1.0.1"
+TERMUX_PKG_SRCURL=https://xorg.freedesktop.org/archive/individual/lib/xcb-util-errors-${TERMUX_PKG_VERSION}.tar.xz
+TERMUX_PKG_SHA256=5628c87b984259ad927bacd8a42958319c36bdf4b065887803c9d820fb80f357
+TERMUX_PKG_AUTO_UPDATE=true
+TERMUX_PKG_DEPENDS="libxcb"
+TERMUX_PKG_BUILD_DEPENDS="xcb-proto"
