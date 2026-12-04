@@ -1,0 +1,14 @@
+--- a/src/os/Semaphore.cpp
++++ b/src/os/Semaphore.cpp
+@@ -13,7 +13,11 @@
+ using namespace Hyprutils::OS;
+ 
+ CSemaphore::CSemaphore(const char* name) {
++#ifdef __ANDROID__
++    m_fd = open(std::format("@TERMUX_PREFIX@/tmp/hu_{}", name).c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
++#else
+     m_fd = shm_open(std::format("/hu_{}", name).c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
++#endif
+ 
+     if (m_fd == -1)
+         return;
