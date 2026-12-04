@@ -1,0 +1,181 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -33,15 +33,16 @@
+ endif()
+ 
+ find_package(PkgConfig REQUIRED)
++set(SYSINFO_DEPS hyprtoolkit hyprutils>=0.10.2 libdrm pixman-1)
++if(NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
++  list(APPEND SYSINFO_DEPS libpci)
++endif()
++
+ pkg_check_modules(
+   deps
+   REQUIRED
+   IMPORTED_TARGET
+-  hyprtoolkit
+-  hyprutils>=0.10.2
+-  libdrm
+-  libpci
+-  pixman-1
++  ${SYSINFO_DEPS}
+ )
+ 
+ set(CMAKE_CXX_STANDARD 23)
+--- a/src/utils/SystemInfo.cpp
++++ b/src/utils/SystemInfo.cpp
+@@ -20,7 +20,64 @@
+ #include <linux/sysinfo.h>
+ #include <unistd.h>
+ #include <glob.h>
++#ifdef __ANDROID__
++#include <dlfcn.h>
++#include <map>
++#include <sys/system_properties.h>
++#include <vulkan/vulkan.h>
++
++static std::string androidProp(const char* name) {
++    char value[PROP_VALUE_MAX] = {0};
++    __system_property_get(name, value);
++    return value;
++}
++
++#ifdef __LP64__
++#define SYSTEM_VULKAN "/system/lib64/libvulkan.so"
++#else
++#define SYSTEM_VULKAN "/system/lib/libvulkan.so"
++#endif
++
++static std::vector<std::string> androidVulkanGpus() {
++    std::vector<std::string> names;
++
++    void* lib = dlopen(SYSTEM_VULKAN, RTLD_NOW | RTLD_LOCAL);
++    if (!lib)
++        return names;
++
++    auto getProc = rc<PFN_vkGetInstanceProcAddr>(dlsym(lib, "vkGetInstanceProcAddr"));
++    auto create  = getProc ? rc<PFN_vkCreateInstance>(getProc(nullptr, "vkCreateInstance")) : nullptr;
++
++    VkApplicationInfo    app  = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .pApplicationName = "hyprsysteminfo", .apiVersion = VK_API_VERSION_1_0};
++    VkInstanceCreateInfo info = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app};
++    VkInstance           inst = VK_NULL_HANDLE;
++
++    if (create && create(&info, nullptr, &inst) == VK_SUCCESS) {
++        auto enumerate = rc<PFN_vkEnumeratePhysicalDevices>(getProc(inst, "vkEnumeratePhysicalDevices"));
++        auto props     = rc<PFN_vkGetPhysicalDeviceProperties>(getProc(inst, "vkGetPhysicalDeviceProperties"));
++        auto destroy   = rc<PFN_vkDestroyInstance>(getProc(inst, "vkDestroyInstance"));
++
++        uint32_t count = 0;
++        if (enumerate && props && enumerate(inst, &count, nullptr) == VK_SUCCESS && count) {
++            std::vector<VkPhysicalDevice> devs(count);
++            enumerate(inst, &count, devs.data());
++            for (auto d : devs) {
++                VkPhysicalDeviceProperties p{};
++                props(d, &p);
++                if (p.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU)
++                    names.emplace_back(p.deviceName);
++            }
++        }
++        if (destroy)
++            destroy(inst, nullptr);
++    }
++
++    dlclose(lib);
++    return names;
++}
++#else
+ #include <pci/pci.h>
++#endif
+ 
+ using namespace Hyprutils::File;
+ using namespace Hyprutils::String;
+@@ -146,6 +203,13 @@
+ }
+ 
+ std::string Info::model() {
++#ifdef __ANDROID__
++    const auto manu  = androidProp("ro.product.manufacturer");
++    const auto model = androidProp("ro.product.model");
++    if (!manu.empty() && !model.empty())
++        return std::format("{} {}", manu, model);
++    return model.empty() ? manu : model;
++#else
+     auto manu  = cat("/sys/class/dmi/id/sys_vendor");
+     auto model = cat("/sys/class/dmi/id/product_name");
+ 
+@@ -160,6 +224,7 @@
+     if (model)
+         return *model;
+     return "";
++#endif
+ }
+ 
+ std::optional<std::string> Info::cat(const std::filesystem::path& p) {
+@@ -209,7 +274,17 @@
+     auto        nproc = sysconf(_SC_NPROCESSORS_ONLN);
+     std::string hz    = "?GHz";
+     try {
++#ifdef __ANDROID__
++        uint64_t best = 0;
++        for (long i = 0; i < nproc; i++) {
++            if (auto f = cat(std::format("/sys/devices/system/cpu/cpu{}/cpufreq/cpuinfo_max_freq", i)); f)
++                best = std::max<uint64_t>(best, std::stoull(*f));
++        }
++        if (best)
++            hz = formatKHz(best);
++#else
+         hz = formatKHz(std::stoull(cat("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq").value()));
++#endif
+     } catch (...) {
+         ; // oh well
+     }
+@@ -220,7 +295,25 @@
+         arch = u.machine;
+ 
+     // try to read proc names from /proc/cpuinfo
++#ifdef __ANDROID__
++    std::string cpuname = androidProp("ro.soc.model");
++    if (cpuname.empty())
++        cpuname = getFromCpuinfo("Hardware").value_or("Unknown");
++
++    std::map<uint64_t, int> clusters;
++    for (long i = 0; i < nproc; i++) {
++        if (auto f = cat(std::format("/sys/devices/system/cpu/cpu{}/cpufreq/cpuinfo_max_freq", i)); f)
++            clusters[std::stoull(*f)]++;
++    }
++    if (clusters.size() > 1) {
++        std::string layout;
++        for (auto it = clusters.rbegin(); it != clusters.rend(); ++it)
++            layout += (layout.empty() ? "" : "+") + std::to_string(it->second);
++        return std::format("{} ({}) @ {} ({})", cpuname, layout, hz, arch);
++    }
++#else
+     std::string cpuname = getFromCpuinfo("model name").value_or("Unknown");
++#endif
+ 
+     return std::format("{} {}x{} ({})", cpuname, nproc, hz, arch);
+ }
+@@ -242,6 +335,15 @@
+ }
+ 
+ std::vector<std::string> Info::gpus() {
++#ifdef __ANDROID__
++    if (auto vk = androidVulkanGpus(); !vk.empty())
++        return vk;
++    if (access("/dev/mali0", F_OK) == 0) {
++        const auto soc = androidProp("ro.soc.model");
++        return {soc.empty() ? std::string{"Arm Mali"} : std::format("Arm Mali ({})", soc)};
++    }
++    return {};
++#else
+     glob_t g = {0};
+     if (glob("/sys/class/drm/card[0-9]*", 0, NULL, &g) != 0)
+         return {};
+@@ -286,6 +388,7 @@
+     globfree(&g);
+ 
+     return gpuNames;
++#endif
+ }
+ 
+ static uint64_t toBytes(uint64_t v, uint64_t unit) {

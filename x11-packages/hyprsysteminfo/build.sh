@@ -1,0 +1,10 @@
+TERMUX_PKG_HOMEPAGE=https://github.com/hyprwm/hyprsysteminfo
+TERMUX_PKG_DESCRIPTION="A tiny GUI application to show system information"
+TERMUX_PKG_LICENSE="BSD 3-Clause"
+TERMUX_PKG_MAINTAINER="@termux"
+TERMUX_PKG_VERSION="0.2.0"
+TERMUX_PKG_SRCURL=https://github.com/hyprwm/hyprsysteminfo/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz
+TERMUX_PKG_SHA256=4f875e7e986deeda35c05090b59f11f3b5802cac8863dafcc6e8251ea37530b1
+TERMUX_PKG_AUTO_UPDATE=true
+TERMUX_PKG_DEPENDS="hyprtoolkit, hyprutils, libc++, libdrm, libpixman"
+TERMUX_PKG_BUILD_DEPENDS="glaze, vulkan-headers"

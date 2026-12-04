@@ -1,0 +1,10 @@
+--- a/src/utils/SystemInfo.hpp
++++ b/src/utils/SystemInfo.hpp
+@@ -3,6 +3,7 @@
+ #include <expected>
+ #include <string>
+ #include <optional>
++#include <span>
+ #include <filesystem>
+ #include <vector>
+ 
