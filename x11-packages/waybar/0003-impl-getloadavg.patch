@@ -1,0 +1,20 @@
+--- a/src/modules/load.cpp
++++ b/src/modules/load.cpp
+@@ -1,5 +1,17 @@
+ #include "modules/load.hpp"
+ 
++#if defined(__ANDROID__) && __ANDROID_API__ < 29
++#include <sys/sysinfo.h>
++
++static int getloadavg(double loadavg[], int nelem) {
++  struct sysinfo si;
++  if (sysinfo(&si) != 0) return -1;
++  if (nelem > 3) nelem = 3;
++  for (int i = 0; i < nelem; i++) loadavg[i] = (double)si.loads[i] / (1 << SI_LOAD_SHIFT);
++  return nelem;
++}
++#endif
++
+ // In the 80000 version of fmt library authors decided to optimize imports
+ // and moved declarations required for fmt::dynamic_format_arg_store in new
+ // header fmt/args.h

@@ -1,0 +1,43 @@
+--- a/include/util/sleeper_thread.hpp
++++ b/include/util/sleeper_thread.hpp
+@@ -22,8 +22,13 @@
+   int oldstate;
+ 
+  public:
++#ifdef __ANDROID__
++  // no thread cancellation in bionic, workers stop through their run flag
++  CancellationGuard() : oldstate(0) {}
++#else
+   CancellationGuard() { pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &oldstate); }
+   ~CancellationGuard() { pthread_setcancelstate(oldstate, &oldstate); }
++#endif
+ };
+ 
+ class SleeperThread {
+@@ -138,7 +143,9 @@
+     // would instead fire at the next cancellation point, possibly inside a noexcept destructor.
+     if (handle != 0 && thread_.get_id() != std::this_thread::get_id()) {
+       // TODO: find a proper way to terminate thread...
++#ifndef __ANDROID__
+       pthread_cancel(handle);
++#endif
+     }
+   }
+ 
+--- a/src/util/backlight_backend.cpp
++++ b/src/util/backlight_backend.cpp
+@@ -216,10 +216,14 @@
+     epoll_event events[EPOLL_MAX_EVENTS];
+ 
+     while (udev_thread_.isRunning()) {
++#ifndef __ANDROID__
+       pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, nullptr);
++#endif
+       const int event_count =
+           epoll_wait(epoll_fd.get(), events, EPOLL_MAX_EVENTS, this->polling_interval_.count());
++#ifndef __ANDROID__
+       pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, nullptr);
++#endif
+       if (!udev_thread_.isRunning()) {
+         break;
+       }
