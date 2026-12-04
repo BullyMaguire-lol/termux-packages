@@ -1,0 +1,12 @@
+--- a/src/Compositor.cpp
++++ b/src/Compositor.cpp
+@@ -210,7 +210,8 @@
+     std::mt19937                    engine(dev());
+     std::uniform_int_distribution<> distribution(0, INT32_MAX);
+ 
+-    m_instanceSignature = std::format("{}_{}_{}", GIT_COMMIT_HASH, std::time(nullptr), distribution(engine));
++    // short hash, the socket paths under $PREFIX/tmp overflow sun_path otherwise
++    m_instanceSignature = std::format("{:.8}_{}_{}", GIT_COMMIT_HASH, std::time(nullptr), distribution(engine));
+ 
+     setenv("HYPRLAND_INSTANCE_SIGNATURE", m_instanceSignature.c_str(), true);
+ 

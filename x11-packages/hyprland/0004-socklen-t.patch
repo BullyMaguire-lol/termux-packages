@@ -1,0 +1,12 @@
+--- a/src/ipc/s1/Unix.cpp
++++ b/src/ipc/s1/Unix.cpp
+@@ -53,8 +53,8 @@
+ 
+ static pid_t peerPid(int fd) {
+-    CRED_T   credentials{};
+-    uint32_t length = sizeof(credentials);
++    CRED_T    credentials{};
++    socklen_t length = sizeof(credentials);
+ 
+     if (getsockopt(fd, CRED_LVL, CRED_OPT, &credentials, &length) < 0) {
+         LOG(Log::ERR, "[Socket1::Unix] failed to get peer credentials: {}", strerror(errno));

@@ -1,0 +1,50 @@
+--- a/src/xwayland/Server.cpp
++++ b/src/xwayland/Server.cpp
+@@ -82,7 +82,7 @@
+ static bool checkPermissionsForSocketDir() {
+     struct stat buf;
+ 
+-    if (lstat("/tmp/.X11-unix", &buf)) {
++    if (lstat("@TERMUX_PREFIX@/tmp/.X11-unix", &buf)) {
+         LOG(Log::ERR, "Failed to stat X11 socket dir");
+         return false;
+     }
+@@ -108,7 +108,7 @@
+ }
+ 
+ static bool ensureSocketDirExists() {
+-    if (mkdir("/tmp/.X11-unix", SOCKET_DIR_PERMISSIONS) != 0) {
++    if (mkdir("@TERMUX_PREFIX@/tmp/.X11-unix", SOCKET_DIR_PERMISSIONS) != 0) {
+         if (errno == EEXIST)
+             return checkPermissionsForSocketDir();
+         else {
+@@ -122,9 +122,9 @@
+ 
+ static std::string getSocketPath(int display, bool isLinux) {
+     if (isLinux)
+-        return std::format("/tmp/.X11-unix/X{}", display);
++        return std::format("@TERMUX_PREFIX@/tmp/.X11-unix/X{}", display);
+ 
+-    return std::format("/tmp/.X11-unix/X{}_", display);
++    return std::format("@TERMUX_PREFIX@/tmp/.X11-unix/X{}_", display);
+ }
+ 
+ static bool openSockets(std::array<CFileDescriptor, 2>& sockets, int display) {
+@@ -194,7 +194,7 @@
+ 
+ bool CXWaylandServer::tryOpenSockets() {
+     for (size_t i = 0; i <= MAX_SOCKET_RETRIES; ++i) {
+-        std::string     lockPath = std::format("/tmp/.X{}-lock", i);
++        std::string     lockPath = std::format("@TERMUX_PREFIX@/tmp/.X{}-lock", i);
+ 
+         CFileDescriptor fd{open(lockPath.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, LOCK_FILE_MODE)};
+         if (fd.isValid()) {
+@@ -257,7 +257,7 @@
+     if (m_display < 0)
+         return;
+ 
+-    std::string lockPath = std::format("/tmp/.X{}-lock", m_display);
++    std::string lockPath = std::format("@TERMUX_PREFIX@/tmp/.X{}-lock", m_display);
+     safeRemove(lockPath);
+ 
+     std::string path;
