@@ -1,0 +1,9 @@
+TERMUX_PKG_HOMEPAGE=https://github.com/hyprwm/hyprland-guiutils
+TERMUX_PKG_DESCRIPTION="Hyprland GUI utilities (dialogs, welcome and update screens)"
+TERMUX_PKG_LICENSE="BSD 3-Clause"
+TERMUX_PKG_MAINTAINER="@termux"
+TERMUX_PKG_VERSION="0.2.2"
+TERMUX_PKG_SRCURL=https://github.com/hyprwm/hyprland-guiutils/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz
+TERMUX_PKG_SHA256=16f92a6c5a22ac58e1fc313f6b202c188da45e804e1f21ff57dfd0da5c1a01b7
+TERMUX_PKG_AUTO_UPDATE=true
+TERMUX_PKG_DEPENDS="hyprlang, hyprtoolkit, hyprutils, libc++, libdrm, libpixman, libxkbcommon"
