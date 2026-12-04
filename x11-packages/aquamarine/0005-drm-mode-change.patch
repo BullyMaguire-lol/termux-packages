@@ -1,0 +1,58 @@
+--- a/include/aquamarine/backend/DRM.hpp
++++ b/include/aquamarine/backend/DRM.hpp
+@@ -354,6 +354,7 @@
+ 
+         bool                                           init(drmModeConnector* connector);
+         void                                           connect(drmModeConnector* connector);
++        bool                                           updateModes(drmModeConnector* connector);
+         void                                           disconnect();
+         Hyprutils::Memory::CSharedPointer<SDRMCRTC>    getCurrentCRTC(const drmModeConnector* connector);
+         drmModeModeInfo*                               getCurrentMode();
+--- a/src/backend/drm/DRM.cpp
++++ b/src/backend/drm/DRM.cpp
+@@ -1301,6 +1301,10 @@
+         if (conn->crtc)
+             conn->recheckCRTCProps();
+ 
++        // virtual displays can change modes without a reconnect
++        if (conn->output && drmConn->connection == DRM_MODE_CONNECTED && conn->updateModes(drmConn))
++            conn->output->events.state.emit(IOutput::SStateEvent{});
++
+         backend->log(AQ_LOG_DEBUG, std::format("drm: Connector {} connection state: {}", connectorID, (int)drmConn->connection));
+ 
+         drmModeFreeConnector(drmConn);
+@@ -2127,6 +2131,34 @@
+     output->scheduleFrame(IOutput::AQ_SCHEDULE_NEW_CONNECTOR);
+ }
+ 
++bool Aquamarine::SDRMConnector::updateModes(drmModeConnector* connector) {
++    std::vector<SP<SOutputMode>> modes;
++
++    for (int i = 0; i < connector->count_modes; ++i) {
++        auto& drmMode = connector->modes[i];
++
++        if (drmMode.flags & DRM_MODE_FLAG_INTERLACE)
++            continue;
++
++        auto aqMode         = makeShared<SOutputMode>();
++        aqMode->pixelSize   = {drmMode.hdisplay, drmMode.vdisplay};
++        aqMode->refreshRate = calculateRefresh(drmMode);
++        aqMode->preferred   = (drmMode.type & DRM_MODE_TYPE_PREFERRED);
++        aqMode->modeInfo    = drmMode;
++        modes.emplace_back(aqMode);
++    }
++
++    const bool same = std::ranges::equal(modes, output->modes, [](const auto& a, const auto& b) {
++        return b->modeInfo && std::memcmp(&*a->modeInfo, &*b->modeInfo, sizeof(drmModeModeInfo)) == 0;
++    });
++    if (same)
++        return false;
++
++    backend->backend->log(AQ_LOG_DEBUG, std::format("drm: Modes of {} changed, {} now", szName, modes.empty() ? "none" : std::format("{}", modes.front()->pixelSize)));
++    output->modes = std::move(modes);
++    return true;
++}
++
+ void Aquamarine::SDRMConnector::disconnect() {
+     if (!output) {
+         if (backend && backend->backend)

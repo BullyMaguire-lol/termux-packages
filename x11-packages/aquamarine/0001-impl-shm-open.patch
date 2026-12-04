@@ -1,0 +1,42 @@
+--- a/src/backend/Wayland.cpp
++++ b/src/backend/Wayland.cpp
+@@ -12,6 +12,39 @@
+ #include <sys/mman.h>
+ #include <unistd.h>
+ 
++#ifdef __ANDROID__
++#include <cerrno>
++#include <cstdio>
++
++static int shm_path(const char* name, char* out, size_t len) {
++    while (*name == '/')
++        name++;
++    if (!*name) {
++        errno = EINVAL;
++        return -1;
++    }
++    if ((size_t)snprintf(out, len, "@TERMUX_PREFIX@/tmp/%s", name) >= len) {
++        errno = ENAMETOOLONG;
++        return -1;
++    }
++    return 0;
++}
++
++static int shm_open(const char* name, int oflag, mode_t mode) {
++    char path[256];
++    if (shm_path(name, path, sizeof(path)) < 0)
++        return -1;
++    return open(path, oflag | O_CLOEXEC, mode);
++}
++
++static int shm_unlink(const char* name) {
++    char path[256];
++    if (shm_path(name, path, sizeof(path)) < 0)
++        return -1;
++    return unlink(path);
++}
++#endif
++
+ using namespace Aquamarine;
+ using namespace Hyprutils::Memory;
+ using namespace Hyprutils::Math;
