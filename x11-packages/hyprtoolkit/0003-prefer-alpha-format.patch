@@ -1,0 +1,27 @@
+--- a/src/window/IWaylandWindow.cpp
++++ b/src/window/IWaylandWindow.cpp
+@@ -1,3 +1,4 @@
++#include <drm_fourcc.h>
+ #include "IWaylandWindow.hpp"
+ #include "WaylandPopup.hpp"
+ 
+@@ -78,10 +79,18 @@
+     if (!m_waylandState.swapchain)
+         m_waylandState.swapchain = Aquamarine::CSwapchain::create(g_waylandPlatform->m_allocator, g_waylandBackend->m_aqBackend->getImplementations().at(0));
+ 
++    uint32_t format = g_waylandPlatform->m_dmabufFormats.at(0).drmFormat;
++    for (const auto& f : g_waylandPlatform->m_dmabufFormats) {
++        if (f.drmFormat == DRM_FORMAT_ARGB8888 || f.drmFormat == DRM_FORMAT_ABGR8888) {
++            format = f.drmFormat;
++            break;
++        }
++    }
++
+     m_waylandState.swapchain->reconfigure(Aquamarine::SSwapchainOptions{
+         .length = 2,
+         .size   = pixelSize,
+-        .format = g_waylandPlatform->m_dmabufFormats.at(0).drmFormat,
++        .format = format,
+     });
+ 
+     for (size_t i = 0; i < m_waylandState.wlBuffers.size(); ++i) {

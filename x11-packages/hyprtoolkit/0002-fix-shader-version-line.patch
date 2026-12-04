@@ -1,0 +1,16 @@
+--- a/src/renderer/gl/OpenGL.cpp
++++ b/src/renderer/gl/OpenGL.cpp
+@@ -345,8 +345,11 @@
+ }
+ 
+ static std::string loadShader(const std::string& filename) {
+-    if (SHADERS.contains(filename))
+-        return SHADERS.at(filename);
++    if (SHADERS.contains(filename)) {
++        const auto& src   = SHADERS.at(filename);
++        const auto  start = src.find_first_not_of(" \t\r\n");
++        return start == std::string::npos ? src : src.substr(start);
++    }
+     throw std::runtime_error(std::format("Couldn't load shader {}", filename));
+ }
+ 
