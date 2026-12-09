@@ -1,0 +1,92 @@
+diff --git a/cosmic-panel-bin/src/space/layout.rs b/cosmic-panel-bin/src/space/layout.rs
+--- a/cosmic-panel-bin/src/space/layout.rs
++++ b/cosmic-panel-bin/src/space/layout.rs
+@@ -843,10 +843,45 @@ impl PanelSpace {
+         } else {
+             PanelBorder::Full
+         };
++        let start_overlap = if self.logical_layer_start_overlap > 0 && is_overlapping_start {
++            self.logical_layer_start_overlap + self.config.spacing as i32
++        } else {
++            0
++        };
++
++        let end_overlap = if self.logical_layer_end_overlap > 0 && is_overlapping_end {
++            self.logical_layer_end_overlap + self.config.spacing as i32
++        } else {
++            0
++        };
++
++        let mut loc = match self.config.anchor {
++            PanelAnchor::Left => [
++                self.config.margin as f32 + self.anchor_gap as f32,
++                container_lengthwise_pos as f32,
++            ],
++            PanelAnchor::Right => [-self.anchor_gap as f32, container_lengthwise_pos as f32],
++            PanelAnchor::Bottom => [container_lengthwise_pos as f32, -self.anchor_gap as f32],
++            PanelAnchor::Top => [
++                container_lengthwise_pos as f32,
++                self.config.margin as f32 + self.anchor_gap as f32,
++            ],
++        };
++        if is_overlapping_start {
++            if self.config.is_horizontal() {
++                loc[0] += start_overlap as f32 - container_lengthwise_pos as f32;
++            } else {
++                loc[1] += start_overlap as f32 - container_lengthwise_pos as f32;
++            }
++        }
++
++        // The position changes alone when the output is resized (a dock keeps
++        // its size but is centered again), so it has to be compared as well
+         if !self.background_element.as_ref().is_some_and(|e| {
+             e.with_program(|p| {
+                 p.logical_height == h
+                     && p.logical_width == w
++                    && p.logical_pos == (loc[0].round() as i32, loc[1].round() as i32)
+                     && self.bg_color() == p.color
+                     && p.scale == self.scale
+                     && p.border == border
+@@ -860,42 +895,16 @@ impl PanelSpace {
+                 self.space.unmap_elem(&CosmicMappedInternal::Background(bg));
+             }
+ 
+-            let start_overlap = if self.logical_layer_start_overlap > 0 && is_overlapping_start {
+-                self.logical_layer_start_overlap + self.config.spacing as i32
+-            } else {
+-                0
+-            };
+-
+-            let end_overlap = if self.logical_layer_end_overlap > 0 && is_overlapping_end {
+-                self.logical_layer_end_overlap + self.config.spacing as i32
+-            } else {
+-                0
+-            };
+-
+             let Some(output) = self.output.as_ref().map(|o| o.1.clone()) else {
+                 self.is_dirty = true;
+                 self.needs_layout = true;
+                 bail!("output missing");
+             };
+-            let mut loc = match self.config.anchor {
+-                PanelAnchor::Left => [
+-                    self.config.margin as f32 + self.anchor_gap as f32,
+-                    container_lengthwise_pos as f32,
+-                ],
+-                PanelAnchor::Right => [-self.anchor_gap as f32, container_lengthwise_pos as f32],
+-                PanelAnchor::Bottom => [container_lengthwise_pos as f32, -self.anchor_gap as f32],
+-                PanelAnchor::Top => [
+-                    container_lengthwise_pos as f32,
+-                    self.config.margin as f32 + self.anchor_gap as f32,
+-                ],
+-            };
+ 
+             if is_overlapping_start {
+                 if self.config.is_horizontal() {
+-                    loc[0] += start_overlap as f32 - container_lengthwise_pos as f32;
+                     w -= start_overlap - container_lengthwise_pos;
+                 } else {
+-                    loc[1] += start_overlap as f32 - container_lengthwise_pos as f32;
+                     h -= start_overlap - container_lengthwise_pos;
+                 }
+             }
