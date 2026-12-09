@@ -1,0 +1,275 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1116,7 +1116,6 @@ dependencies = [
+  "serde_json",
+  "tokio",
+  "tokio-stream",
+- "uzers",
+  "xdg",
+  "xkb-data",
+  "zbus 6.5.0",
+@@ -5752,16 +5751,6 @@ dependencies = [
+  "wasm-bindgen",
+ ]
+ 
+-[[package]]
+-name = "uzers"
+-version = "0.12.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0b8275fb1afee25b4111d2dc8b5c505dbbc4afd0b990cb96deb2d88bff8be18d"
+-dependencies = [
+- "libc",
+- "log",
+-]
+-
+ [[package]]
+ name = "version_check"
+ version = "0.9.5"
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -36,7 +36,6 @@ serde = { version = "1.0.228", features = ["derive"] }
+ serde_json = "1.0.149"
+ tokio = { version = "1.52.1", features = ["process", "macros"] }
+ tokio-stream = "0.1.18"
+-uzers = "0.12.2"
+ xdg = "3.0"
+ zbus = { version = "6.2.1", default-features = false, features = ["tokio"] }
+ kdl = "6"
+diff --git a/justfile b/justfile
+--- a/justfile
++++ b/justfile
+@@ -1,7 +1,6 @@
+ name := 'cosmic-osd'
+ rootdir := ''
+ prefix := '/usr'
+-polkit-agent-helper-1 := '/usr/libexec/polkit-agent-helper-1'
+ cargo-target-dir := env('CARGO_TARGET_DIR', 'target')
+ 
+ base-dir := absolute_path(clean(rootdir / prefix))
+@@ -13,7 +12,7 @@ default: build-release
+ 
+ # Compiles with debug profile
+ build-debug *args:
+-    env POLKIT_AGENT_HELPER_1={{polkit-agent-helper-1}} cargo build {{args}}
++    cargo build {{args}}
+ 
+ # Compiles with release profile
+ build-release *args: (build-debug '--release' args)
+diff --git a/src/components/app.rs b/src/components/app.rs
+--- a/src/components/app.rs
++++ b/src/components/app.rs
+@@ -1,9 +1,9 @@
+ use crate::components::osd_indicator::Params;
+-use crate::components::{osd_indicator, polkit_dialog};
++use crate::components::osd_indicator;
+ use crate::cosmic_session::CosmicSessionProxy;
+ use crate::fl;
+ use crate::session_manager::SessionManagerProxy;
+-use crate::subscriptions::{dbus, keyboard_layout, polkit_agent};
++use crate::subscriptions::{dbus, keyboard_layout};
+ use clap::Parser;
+ use cosmic::app::{CosmicFlags, Task};
+ use cosmic::cctk::sctk::shell::wlr_layer;
+@@ -204,8 +204,6 @@ pub enum Msg {
+     Display(Option<DisplayMode>),
+     Focused,
+     Headphones(bool),
+-    PolkitAgent(polkit_agent::Event),
+-    PolkitDialog((SurfaceId, polkit_dialog::Msg)),
+     SettingsDaemon(settings_daemon::Event),
+     OsdIndicator(osd_indicator::Msg),
+     AirplaneMode(bool),
+@@ -227,14 +225,12 @@ pub enum Msg {
+ }
+ 
+ enum Surface {
+-    PolkitDialog(polkit_dialog::State),
+     OsdIndicator(osd_indicator::State),
+ }
+ 
+ pub(crate) struct App {
+     core: cosmic::app::Core,
+     connection: Option<zbus::Connection>,
+-    system_connection: Option<zbus::Connection>,
+     surfaces: HashMap<SurfaceId, Surface>,
+     indicator: Option<(SurfaceId, osd_indicator::State)>,
+     max_display_brightness: Option<i32>,
+@@ -590,7 +586,6 @@ impl cosmic::Application for App {
+         let mut app = Self {
+             core,
+             connection: None,
+-            system_connection: None,
+             surfaces: HashMap::new(),
+             indicator: None,
+             display_brightness: None,
+@@ -689,53 +684,12 @@ impl cosmic::Application for App {
+             Msg::DBus(event) => {
+                 match event {
+                     dbus::Event::Connection(connection) => self.connection = Some(connection),
+-                    dbus::Event::SystemConnection(connection) => {
+-                        self.system_connection = Some(connection)
+-                    }
+                     dbus::Event::Error(context, err) => {
+                         log::error!("Failed to {}: {}", context, err);
+                     }
+                 }
+                 iced::Task::none()
+             }
+-            Msg::PolkitAgent(event) => match event {
+-                polkit_agent::Event::CreateDialog(params) => {
+-                    log::trace!("create polkit dialog: {}", params.cookie);
+-                    let id = SurfaceId::unique();
+-                    let (state, cmd) = polkit_dialog::State::new(id, params);
+-                    self.surfaces.insert(id, Surface::PolkitDialog(state));
+-                    cmd
+-                }
+-                polkit_agent::Event::CancelDialog { cookie } => {
+-                    log::trace!("cancel polkit dialog: {}", cookie);
+-                    if let Some((id, _)) = self.surfaces.iter().find(|(_id, surface)| {
+-                        if let Surface::PolkitDialog(state) = surface {
+-                            state.params.cookie == cookie
+-                        } else {
+-                            false
+-                        }
+-                    }) {
+-                        let id = *id;
+-                        if let Surface::PolkitDialog(state) = self.surfaces.remove(&id).unwrap() {
+-                            state.cancel()
+-                        } else {
+-                            unreachable!()
+-                        }
+-                    } else {
+-                        Task::none()
+-                    }
+-                }
+-            },
+-            Msg::PolkitDialog((id, msg)) => {
+-                if let Some(Surface::PolkitDialog(state)) = self.surfaces.remove(&id) {
+-                    let (state, cmd) = state.update(msg);
+-                    if let Some(state) = state {
+-                        self.surfaces.insert(id, Surface::PolkitDialog(state));
+-                    }
+-                    return cmd.map(move |msg| cosmic::action::app(Msg::PolkitDialog((id, msg))));
+-                }
+-                Task::none()
+-            }
+             Msg::DisplayIdentifierSurface((id, msg)) => {
+                 if let Some(Surface::OsdIndicator(state)) = self.surfaces.remove(&id) {
+                     let (state, cmd) = state.update(msg);
+@@ -1230,14 +1184,6 @@ impl cosmic::Application for App {
+             Msg::Focused => {
+                 if self.action_to_confirm.is_some() {
+                     focus::<()>(CANCEL_ID.clone()).discard()
+-                } else if let Some(state) = self.surfaces.values().find_map(|surface| {
+-                    if let Surface::PolkitDialog(state) = surface {
+-                        Some(state)
+-                    } else {
+-                        None
+-                    }
+-                }) {
+-                    focus::<()>(state.text_input_id.clone()).discard()
+                 } else {
+                     Task::none()
+                 }
+@@ -1267,10 +1213,6 @@ impl cosmic::Application for App {
+ 
+         subscriptions.push(dbus::subscription().map(Msg::DBus));
+ 
+-        if let Some(connection) = self.system_connection.clone() {
+-            subscriptions.push(polkit_agent::subscription(connection).map(Msg::PolkitAgent));
+-        }
+-
+         if let Some(connection) = self.connection.clone() {
+             subscriptions.push(settings_daemon::subscription(connection).map(Msg::SettingsDaemon));
+         }
+@@ -1356,16 +1298,6 @@ impl cosmic::Application for App {
+             _ => None,
+         }));
+ 
+-        subscriptions.extend(
+-            self.surfaces
+-                .iter()
+-                .filter_map(|(id, surface)| match surface {
+-                    Surface::PolkitDialog(state) => {
+-                        Some(state.subscription().with(*id).map(Msg::PolkitDialog))
+-                    }
+-                    Surface::OsdIndicator(_) => None, // OSD indicators don't have subscriptions
+-                }),
+-        );
+         if self.action_to_confirm.is_some() {
+             subscriptions.push(time::every(Duration::from_millis(1000)).map(|_| Msg::Countdown));
+         }
+@@ -1380,9 +1312,6 @@ impl cosmic::Application for App {
+     fn view_window(&self, id: SurfaceId) -> cosmic::Element<'_, Msg> {
+         if let Some(surface) = self.surfaces.get(&id) {
+             return match surface {
+-                Surface::PolkitDialog(state) => {
+-                    state.view().map(move |msg| Msg::PolkitDialog((id, msg)))
+-                }
+                 Surface::OsdIndicator(state) => state
+                     .view()
+                     .map(move |msg| Msg::DisplayIdentifierSurface((id, msg))),
+diff --git a/src/components/mod.rs b/src/components/mod.rs
+--- a/src/components/mod.rs
++++ b/src/components/mod.rs
+@@ -1,4 +1,3 @@
+ pub mod app;
+ pub mod audio;
+ pub mod osd_indicator;
+-pub mod polkit_dialog;
+diff --git a/src/subscriptions/dbus.rs b/src/subscriptions/dbus.rs
+--- a/src/subscriptions/dbus.rs
++++ b/src/subscriptions/dbus.rs
+@@ -8,14 +8,12 @@ static NAME: &str = "com.system76.CosmicOsd";
+ #[derive(Clone, Debug)]
+ pub enum Event {
+     Connection(zbus::Connection),
+-    SystemConnection(zbus::Connection),
+     Error(&'static str, zbus::Error),
+ }
+ 
+ enum State {
+     Start,
+     CreatedConnection,
+-    CreatedSystemConnection,
+ }
+ 
+ pub fn subscription() -> iced::Subscription<Event> {
+@@ -30,15 +28,7 @@ pub fn subscription() -> iced::Subscription<Event> {
+                     ),
+                     State::CreatedConnection,
+                 )),
+-                State::CreatedConnection => Some((
+-                    result_to_event(
+-                        system_connection().await,
+-                        "create system connection",
+-                        Event::SystemConnection,
+-                    ),
+-                    State::CreatedSystemConnection,
+-                )),
+-                State::CreatedSystemConnection => iced::futures::future::pending().await,
++                State::CreatedConnection => iced::futures::future::pending().await,
+             }
+         })
+     })
+@@ -51,10 +41,6 @@ async fn connection() -> zbus::Result<zbus::Connection> {
+         .await
+ }
+ 
+-async fn system_connection() -> zbus::Result<zbus::Connection> {
+-    zbus::connection::Builder::system().build().await
+-}
+-
+ fn result_to_event<T>(res: zbus::Result<T>, context: &'static str, f: fn(T) -> Event) -> Event {
+     match res {
+         Ok(val) => f(val),
+diff --git a/src/subscriptions/mod.rs b/src/subscriptions/mod.rs
+--- a/src/subscriptions/mod.rs
++++ b/src/subscriptions/mod.rs
+@@ -1,4 +1,2 @@
+ pub mod dbus;
+ pub mod keyboard_layout;
+-pub mod polkit_agent;
+-pub mod polkit_agent_helper;
