@@ -1,0 +1,471 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -989,7 +989,6 @@ dependencies = [
+  "futures-util",
+  "geonames",
+  "libcosmic",
+- "locale1-zbus",
+  "log",
+  "memoize",
+  "notify",
+@@ -3238,14 +3237,6 @@ version = "1.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
+ 
+-[[package]]
+-name = "locale1-zbus"
+-version = "1.0.0"
+-source = "git+https://github.com/pop-os/dbus-settings-bindings#6ccc9fbf034220f0142bc907a7d7513b49aba0e1"
+-dependencies = [
+- "zbus",
+-]
+-
+ [[package]]
+ name = "lock_api"
+ version = "0.4.14"
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,7 +50,6 @@ futures = "0.3.34"
+ futures-util = "0.3.34"
+ geonames = { path = "geonames" }
+ libcosmic = { git = "https://github.com/pop-os/libcosmic", default-features = false }
+-locale1-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings" }
+ log = "0.4.35"
+ memoize = "0.6"
+ notify = "8.2.1"
+diff --git a/justfile b/justfile
+--- a/justfile
++++ b/justfile
+@@ -9,7 +9,6 @@ mod cargo 'cargo.just'
+ base-dir := absolute_path(clean(rootdir / prefix))
+ bin-dst := base-dir / 'bin' / name
+ system-actions-conf := base-dir / 'share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions'
+-polkit-rule := base-dir / 'share/polkit-1/rules.d/cosmic-settings-daemon.rules'
+ 
+ # Compile with release profile by default
+ default: build-release
+@@ -33,7 +32,6 @@ clean-dist: cargo::clean-dist
+ install:
+     install -Dm0755 '{{ cargo-target-dir / profile / name }}' '{{ bin-dst }}'
+     install -Dm0644 data/system_actions.ron '{{ system-actions-conf }}'
+-    install -Dm0644 data/polkit-1/rules.d/cosmic-settings-daemon.rules '{{ polkit-rule }}'
+ 
+ # Vendor Cargo dependencies locally
+ vendor: cargo::vendor
+diff --git a/src/brightness_device.rs b/src/brightness_device.rs
+--- a/src/brightness_device.rs
++++ b/src/brightness_device.rs
+@@ -6,8 +6,6 @@ use std::sync::{Arc, Mutex};
+ use std::time::Duration;
+ use tokio::{fs, time};
+ 
+-use crate::LogindSessionProxy;
+-
+ const BRIGHTNESS: u8 = 0x10;
+ 
+ fn invalid_data<E: Error + Send + Sync + 'static>(err: E) -> io::Error {
+@@ -160,11 +158,7 @@ impl BrightnessDevice {
+ 
+     /// After an initial non-zero write, if `actual_brightness == 0`, increment by +1 until visible
+     /// or until we reach max. Swallows `actual_brightness` read errors (no guard in that case).
+-    async fn ensure_visible_after_write(
+-        &self,
+-        logind_session: &LogindSessionProxy<'_>,
+-        target: u32,
+-    ) -> zbus::Result<()> {
++    async fn ensure_visible_after_write(&self, target: u32) -> io::Result<()> {
+         // Only makes sense for display backlights with a non-zero intent.
+         if self.subsystem.is_none_or(|s| s != "backlight") || target == 0 {
+             return Ok(());
+@@ -210,11 +204,7 @@ impl BrightnessDevice {
+                 break;
+             }
+             current_target = next_target;
+-            if let Some((subsystem, sysname)) = self.subsystem.zip(self.sysname.as_ref()) {
+-                logind_session
+-                    .set_brightness(subsystem, sysname, current_target)
+-                    .await?;
+-            }
++            self.write_brightness(current_target).await?;
+             log::debug!(
+                 "Brightness guard bumped backlight brightness to {} after detecting ab==0.",
+                 current_target
+@@ -239,11 +229,16 @@ impl BrightnessDevice {
+         }
+     }
+ 
+-    pub async fn set_brightness(
+-        &self,
+-        logind_session: &LogindSessionProxy<'_>,
+-        value: u32,
+-    ) -> zbus::Result<()> {
++    // Without logind the sysfs file is written directly
++    async fn write_brightness(&self, value: u32) -> io::Result<()> {
++        if let Some((subsystem, sysname)) = self.subsystem.zip(self.sysname.as_ref()) {
++            let path = format!("/sys/class/{}/{}/brightness", subsystem, sysname);
++            fs::write(&path, value.to_string()).await?;
++        }
++        Ok(())
++    }
++
++    pub async fn set_brightness(&self, value: u32) -> io::Result<()> {
+         // Never set 0 on LCD backlights unless the device is clearly coarse (<=20 levels).
+         // Keyboard LEDs and other subsystems can still use 0.
+         let clamped = value.clamp(self.min_brightness(), self.max_brightness.unwrap_or(100));
+@@ -256,14 +251,9 @@ impl BrightnessDevice {
+ 
+         self.brightness_dcc.condvar.notify_all();
+ 
+-        if let Some((subsystem, sysname)) = self.subsystem.zip(self.sysname.as_ref()) {
+-            logind_session
+-                .set_brightness(subsystem, sysname, clamped)
+-                .await?;
+-        }
++        self.write_brightness(clamped).await?;
+         // If panel still effectively off (e.g., OLED 0..3), bump minimally until visible.
+-        self.ensure_visible_after_write(logind_session, clamped)
+-            .await?;
++        self.ensure_visible_after_write(clamped).await?;
+ 
+         Ok(())
+     }
+diff --git a/src/locale.rs b/src/locale.rs
+--- a/src/locale.rs
++++ b/src/locale.rs
+@@ -1,119 +1 @@
+-use std::time::Duration;
+-
+-use anyhow::Context;
+-use cosmic_comp_config::XkbConfig;
+-use cosmic_config::{ConfigGet, ConfigSet};
+-use tokio::sync::mpsc::Receiver;
+-use tokio_stream::StreamExt;
+-
+ pub const COSMIC_COMP_ID: &str = "com.system76.CosmicComp";
+-pub const COSMIC_COMP_XDG_KEY: &str = "xkb_config";
+-
+-pub async fn sync_locale1(mut rx: Receiver<()>) -> anyhow::Result<()> {
+-    let conn = zbus::Connection::system().await?;
+-    let proxy = locale1_zbus::locale1Proxy::new(&conn).await?;
+-    let config = cosmic_config::Config::new(COSMIC_COMP_ID, 1)
+-        .context("Found no cosmic-comp configuration")?;
+-
+-    let mut model_stream = proxy.receive_x11model_changed().await;
+-    let mut layout_stream = proxy.receive_x11layout_changed().await;
+-    let mut variant_stream = proxy.receive_x11variant_changed().await;
+-    let mut options_stream = proxy.receive_x11options_changed().await;
+-
+-    // Consume events that are emitted on startup.
+-    _ = tokio::time::timeout(Duration::from_secs(1), async {
+-        loop {
+-            tokio::select! {
+-                _ = model_stream.next() => (),
+-                _ = layout_stream.next() => (),
+-                _ = variant_stream.next() => (),
+-                _ = options_stream.next() => (),
+-            }
+-        }
+-    })
+-    .await;
+-
+-    // Sync on startup only if the xkb config is not set.
+-    if config.get::<XkbConfig>(COSMIC_COMP_XDG_KEY).is_err() {
+-        _ = sync_locale1_to_cosmic(&config, &proxy).await;
+-    } else {
+-        _ = sync_cosmic_to_locale1(&config, &proxy).await;
+-    }
+-
+-    loop {
+-        if let Err(err) = tokio::select! {
+-            received = rx.recv() => {
+-                if received.is_some() {
+-                    sync_cosmic_to_locale1(&config, &proxy).await
+-                } else {
+-                    Ok(())
+-                }
+-            },
+-            _ = model_stream.next() => sync_locale1_to_cosmic(&config, &proxy).await,
+-            _ = layout_stream.next() => sync_locale1_to_cosmic(&config, &proxy).await,
+-            _ = variant_stream.next() => sync_locale1_to_cosmic(&config, &proxy).await,
+-            _ = options_stream.next() => sync_locale1_to_cosmic(&config, &proxy).await,
+-        } {
+-            log::error!("Failed to sync xkb_config with systemd-localed: {}", err);
+-        };
+-    }
+-}
+-
+-async fn sync_cosmic_to_locale1(
+-    config: &cosmic_config::Config,
+-    proxy: &locale1_zbus::locale1Proxy<'_>,
+-) -> anyhow::Result<()> {
+-    let xkb_config = config
+-        .get::<XkbConfig>(COSMIC_COMP_XDG_KEY)
+-        .context("xkb-config not set")?;
+-
+-    proxy
+-        .set_x11keyboard(
+-            &xkb_config.layout,
+-            &xkb_config.model,
+-            &xkb_config.variant,
+-            xkb_config.options.as_deref().unwrap_or(""),
+-            true,
+-            false,
+-        )
+-        .await
+-        .context("Failed to update systemd-locale1 from xkb_config")?;
+-    Ok(())
+-}
+-
+-async fn sync_locale1_to_cosmic(
+-    config: &cosmic_config::Config,
+-    proxy: &locale1_zbus::locale1Proxy<'_>,
+-) -> anyhow::Result<()> {
+-    let (model, layout, variant, options) = futures_util::try_join!(
+-        proxy.x11model(),
+-        proxy.x11layout(),
+-        proxy.x11variant(),
+-        proxy.x11options()
+-    )
+-    .context("failed to get xkb config from locale1 daemon")?;
+-
+-    let current_config = config
+-        .get::<XkbConfig>(COSMIC_COMP_XDG_KEY)
+-        .unwrap_or_default();
+-
+-    let new_config = XkbConfig {
+-        model,
+-        layout,
+-        variant,
+-        options: match options.as_str() {
+-            "" => None,
+-            x => Some(x.to_string()),
+-        },
+-        ..current_config.clone()
+-    };
+-
+-    if new_config == current_config {
+-        return Ok(());
+-    }
+-
+-    config
+-        .set::<XkbConfig>(COSMIC_COMP_XDG_KEY, new_config)
+-        .context("Failed to update xkb_config from systemd-localed")?;
+-    Ok(())
+-}
+diff --git a/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -4,7 +4,6 @@
+ use brightness_device::BrightnessDevice;
+ use cosmic_config::ConfigGet;
+ use futures::lock::Mutex;
+-use logind_session::LogindSessionProxy;
+ use notify::event::ModifyKind;
+ use notify::{EventKind, Watcher};
+ use std::collections::{HashMap, HashSet};
+@@ -33,10 +32,8 @@ mod brightness_device;
+ mod greeter;
+ mod locale;
+ mod location;
+-mod logind_session;
+ mod pipewire;
+ mod theme;
+-mod time;
+ mod utils;
+ mod wayland;
+ 
+@@ -53,7 +50,6 @@ static DBUS_PATH: &str = "/com/system76/CosmicSettingsDaemon";
+ struct SettingsDaemon {
+     /// Directly access varlink daemon methods within the DBus daemon.
+     varlink_daemon: Arc<tokio::sync::Mutex<cosmic_settings_varlink_server::DaemonInner>>,
+-    logind_session: Option<LogindSessionProxy<'static>>,
+     a11y_session: Option<Mutex<a11y_zbus::StatusProxy<'static>>>,
+     display_brightness_device: BrightnessDevice,
+     #[allow(clippy::type_complexity)]
+@@ -196,21 +192,19 @@ impl SettingsDaemon {
+ 
+     #[zbus(property)]
+     async fn set_display_brightness(&self, value: i32) {
+-        if let Some(logind_session) = self.logind_session.as_ref() {
+-            // Align with slider behavior and device clamp: floor at 1 for backlight
+-            let max = self.display_brightness_device.max_brightness();
+-            let min = self.display_brightness_device.min_brightness() as i32;
++        // Align with slider behavior and device clamp: floor at 1 for backlight
++        let max = self.display_brightness_device.max_brightness();
++        let min = self.display_brightness_device.min_brightness() as i32;
+ 
+-            if min > max {
+-                return;
+-            }
+-
+-            let clamped = value.clamp(min, max);
+-            _ = self
+-                .display_brightness_device
+-                .set_brightness(logind_session, clamped as u32)
+-                .await;
++        if min > max {
++            return;
+         }
++
++        let clamped = value.clamp(min, max);
++        _ = self
++            .display_brightness_device
++            .set_brightness(clamped as u32)
++            .await;
+     }
+ 
+     #[zbus(property)]
+@@ -523,12 +517,6 @@ async fn main() -> ExitCode {
+                 .collect();
+             let display_brightness_device = choose_best_backlight(&backlights).await;
+ 
+-            let logind_session = async {
+-                let connection = zbus::Connection::system().await?;
+-                LogindSessionProxy::builder(&connection).build().await
+-            }
+-            .await;
+-
+             let a11y_session = async {
+                 let connection = zbus::Connection::session().await?;
+                 a11y_zbus::StatusProxy::builder(&connection).build().await
+@@ -618,7 +606,6 @@ async fn main() -> ExitCode {
+             let watched_states = Arc::new(RwLock::new(HashMap::new()));
+             let settings_daemon = SettingsDaemon {
+                 varlink_daemon: varlink_daemon_context.clone(),
+-                logind_session: logind_session.ok(),
+                 a11y_session: a11y_session.ok().map(Mutex::new),
+                 display_brightness_device,
+                 watched_configs: watched_configs.clone(),
+@@ -667,13 +654,6 @@ async fn main() -> ExitCode {
+                 }
+             });
+ 
+-            let (xkb_tx, xkb_rx) = tokio::sync::mpsc::channel(10);
+-            task::spawn_local(async move {
+-                if let Err(err) = locale::sync_locale1(xkb_rx).await {
+-                    log::error!("Failed to watch for systemd-localed changes: {}", err);
+-                }
+-            });
+-
+             let conn_clone = connection.clone();
+             let main_fut = std::pin::pin!(async move {
+                 while let Some(changes) = rx.recv().await {
+@@ -709,12 +689,6 @@ async fn main() -> ExitCode {
+                                 {
+                                     log::error!("Failed to send dark theme update {err:?}");
+                                 }
+-                            } else if id.as_str() == locale::COSMIC_COMP_ID
+-                                && key.as_str() == locale::COSMIC_COMP_XDG_KEY
+-                            {
+-                                if let Err(err) = xkb_tx.send(()).await {
+-                                    log::error!("Failed to send xkb layout update: {err:?}");
+-                                }
+                             } else if id.as_str() == locale::COSMIC_COMP_ID
+                                 && key.as_str() == theme::COSMIC_COMP_CURSOR_SIZE_KEY
+                             {
+diff --git a/src/theme.rs b/src/theme.rs
+--- a/src/theme.rs
++++ b/src/theme.rs
+@@ -210,12 +210,6 @@ pub async fn watch_theme(
+     let (_location_handle, location_updates) = crate::location::receive_timezones();
+     futures::pin_mut!(location_updates);
+ 
+-    let (_time_handle, time_changes) = crate::time::watch_time_changes().await?;
+-    futures::pin_mut!(time_changes);
+-
+-    // Track the most-recent coordinates so we can recompute sunrise/sunset after suspend or
+-    // wall-clock changes.
+-    let mut coords: Option<(f64, f64)> = None;
+     let mut sunrise_sunset: Option<SunriseSunset> = None;
+     loop {
+         let sunset_deadline =
+@@ -431,7 +425,6 @@ pub async fn watch_theme(
+                     continue;
+                 };
+ 
+-                coords = Some((latitude, longitude));
+                 match SunriseSunset::new(latitude, longitude, None) {
+                     Ok(s) => {
+                         sunrise_sunset = Some(s);
+@@ -480,79 +473,6 @@ pub async fn watch_theme(
+                     set_gnome_desktop_interface(theme_mode.is_dark);
+                 }
+             }
+-            time_change = time_changes.next() => {
+-                let Some(time_change) = time_change else {
+-                    continue;
+-                };
+-
+-                // Suspend/resume and wall-clock steps (NTP, manual) do not advance tokio's
+-                // monotonic `Instant` the same way. Recompute sunrise/sunset instants so the next
+-                // sleep deadline and current day/night evaluation match wall-clock time.
+-                let Some((latitude, longitude)) = coords else {
+-                    continue;
+-                };
+-
+-                match SunriseSunset::new(latitude, longitude, None) {
+-                    Ok(s) => sunrise_sunset = Some(s),
+-                    Err(err) => {
+-                        log::error!("Failed to recalculate sunrise/sunset after {time_change:?}: {err:?}");
+-                        sunrise_sunset = None;
+-                        continue;
+-                    }
+-                };
+-
+-                // If auto-switch isn't enabled, keep the timer state fresh and bail.
+-                if !theme_mode.auto_switch {
+-                    continue;
+-                }
+-
+-                let Some(is_dark) = sunrise_sunset.as_ref().and_then(|s| s.is_dark().ok()) else {
+-                    continue;
+-                };
+-
+-                // Expire manual override once the schedule catches up (important if we slept
+-                // across the boundary).
+-                if override_until_next && is_dark == theme_mode.is_dark {
+-                    override_until_next = false;
+-                }
+-
+-                if override_until_next {
+-                    continue;
+-                }
+-
+-                if theme_mode.is_dark != is_dark {
+-                    if let Err(err) = theme_mode.set_is_dark(&helper, is_dark) {
+-                        log::error!("Failed to update theme mode after {time_change:?}: {err:?}");
+-                        continue;
+-                    }
+-
+-                    set_gnome_theme_look(&load_theme(if theme_mode.is_dark {
+-                        &dark_helper
+-                    } else {
+-                        &light_helper
+-                    }));
+-                    if tk.apply_theme_global {
+-                        let theme = match if theme_mode.is_dark {
+-                            Theme::get_entry(&dark_helper)
+-                        } else {
+-                            Theme::get_entry(&light_helper)
+-                        } {
+-                            Ok(t) => t,
+-                            Err((errs, t)) => {
+-                                for err in errs {
+-                                    log::error!("{err}");
+-                                }
+-                                t
+-                            }
+-                        };
+-                        if let Err(err) = Theme::apply_gtk(theme.is_dark) {
+-                            log::error!("Failed to apply the theme to gtk. {err:?}");
+-                        }
+-
+-                        set_gnome_desktop_interface(theme_mode.is_dark);
+-                    }
+-                }
+-            }
+ 
+         }
+     }

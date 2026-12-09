@@ -1,0 +1,12 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -12,6 +12,9 @@
+ }
+ pub use bindings::*;
+ 
++// a cast macro, bindgen's macro fallback does not always pick it up
++pub const SPA_ID_INVALID: u32 = 0xffff_ffff;
++
+ // Manually defined symbols that are manually compiled into a C object file, as they need to be present at link-time.
+ //
+ // As SPA is a header-only library, global variables and functions are `static` / `static inline`

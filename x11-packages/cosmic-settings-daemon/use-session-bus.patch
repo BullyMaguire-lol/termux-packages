@@ -1,0 +1,34 @@
+diff --git a/src/battery.rs b/src/battery.rs
+--- a/src/battery.rs
++++ b/src/battery.rs
+@@ -102,7 +102,7 @@ async fn any_line_power_online(devices: &[DeviceProxy<'static>]) -> bool {
+ }
+ 
+ pub async fn low_power_monitor() {
+-    let Some(conn) = crate::utils::zbus_system_connection().await else {
++    let Some(conn) = crate::utils::zbus_upower_connection().await else {
+         return;
+     };
+ 
+diff --git a/src/utils.rs b/src/utils.rs
+--- a/src/utils.rs
++++ b/src/utils.rs
+@@ -3,15 +3,15 @@
+ 
+ use std::sync::OnceLock;
+ 
+-/// Globally-shared dbus system connection.
+-pub async fn zbus_system_connection() -> Option<zbus::Connection> {
++/// Globally-shared dbus connection for UPower, which is on the session bus on Termux.
++pub async fn zbus_upower_connection() -> Option<zbus::Connection> {
+     static CONNECTION: OnceLock<zbus::Connection> = OnceLock::new();
+ 
+     if let Some(conn) = CONNECTION.get() {
+         return Some(conn.clone());
+     }
+ 
+-    let conn = zbus::Connection::system().await.ok()?;
++    let conn = zbus::Connection::session().await.ok()?;
+     _ = CONNECTION.set(conn.clone());
+     Some(conn)
+ }

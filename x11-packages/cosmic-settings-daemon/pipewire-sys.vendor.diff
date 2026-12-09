@@ -1,0 +1,12 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -12,6 +12,9 @@
+ }
+ pub use bindings::*;
+ 
++// a cast macro, bindgen's macro fallback does not always pick it up
++pub const PW_ID_ANY: u32 = 0xffff_ffff;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
