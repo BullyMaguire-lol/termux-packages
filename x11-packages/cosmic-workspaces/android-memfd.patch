@@ -1,0 +1,33 @@
+--- a/src/utils.rs
++++ b/src/utils.rs
+@@ -1,9 +1,12 @@
++#[cfg(not(target_os = "android"))]
+ use rustix::io::Errno;
++#[cfg(not(target_os = "android"))]
+ use rustix::shm;
+ use std::os::fd::OwnedFd;
++#[cfg(not(target_os = "android"))]
+ use std::time::{SystemTime, UNIX_EPOCH};
+ 
+-#[cfg(target_os = "linux")]
++#[cfg(any(target_os = "linux", target_os = "android"))]
+ fn create_memfd() -> rustix::io::Result<OwnedFd> {
+     let fd = rustix::io::retry_on_intr(|| {
+         rustix::fs::memfd_create(
+@@ -19,11 +22,16 @@
+ }
+ 
+ pub fn create_memfile() -> rustix::io::Result<OwnedFd> {
++    // no shm_open on android, memfd is all there is
++    #[cfg(target_os = "android")]
++    return create_memfd();
++
+     #[cfg(target_os = "linux")]
+     if let Ok(fd) = create_memfd() {
+         return Ok(fd);
+     }
+ 
++    #[cfg(not(target_os = "android"))]
+     loop {
+         let flags = shm::OFlags::CREATE | shm::OFlags::EXCL | shm::OFlags::RDWR;
+ 
