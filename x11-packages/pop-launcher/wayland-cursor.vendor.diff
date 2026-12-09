@@ -1,0 +1,30 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -59,6 +59,7 @@
+ #[cfg(any(target_os = "linux", target_os = "android"))]
+ use rustix::fs::{memfd_create, MemfdFlags};
+ use rustix::io::Errno;
++#[cfg(not(target_os = "android"))]
+ use rustix::shm;
+ #[cfg(any(target_os = "linux", target_os = "android"))]
+ use std::ffi::CStr;
+@@ -450,12 +451,19 @@
+         }
+     }
+ 
++    // no shm_open on android, memfd is all there is
++    #[cfg(target_os = "android")]
++    return Err(IoError::from(Errno::NOSYS));
++
+     // Fallback to using shm_open.
++    #[cfg(not(target_os = "android"))]
+     let sys_time = SystemTime::now();
++    #[cfg(not(target_os = "android"))]
+     let mut mem_file_handle = format!(
+         "/wayland-cursor-rs-{}",
+         sys_time.duration_since(UNIX_EPOCH).unwrap().subsec_nanos()
+     );
++    #[cfg(not(target_os = "android"))]
+     loop {
+         match shm::open(
+             mem_file_handle.as_str(),

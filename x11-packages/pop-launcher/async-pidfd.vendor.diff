@@ -1,0 +1,11 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -102,7 +102,7 @@
+ //! ```
+ #![forbid(missing_docs)]
+ 
+-#[cfg(not(target_os = "linux"))]
++#[cfg(not(any(target_os = "linux", target_os = "android")))]
+ compile_error!("pidfd only works on Linux");
+ 
+ use std::io;
