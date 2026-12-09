@@ -1,0 +1,12 @@
+diff --git a/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -379,7 +379,7 @@ async fn start(
+ 				directories_to_scan.push(PathBuf::from(dir).join(AUTOSTART_DIR));
+ 			}
+ 		} else {
+-			directories_to_scan.push(PathBuf::from("/etc/xdg/").join(AUTOSTART_DIR));
++			directories_to_scan.push(PathBuf::from("@TERMUX_PREFIX@/etc/xdg/").join(AUTOSTART_DIR));
+ 		}
+ 
+ 		info!("found autostart folders: {:?}", directories_to_scan);

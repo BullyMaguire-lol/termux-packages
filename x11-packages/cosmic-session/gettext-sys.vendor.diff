@@ -1,0 +1,14 @@
+--- a/build.rs
++++ b/build.rs
+@@ -94,6 +94,11 @@
+         println!("cargo:rustc-link-lib=dylib=iconv");
+     }
+ 
++    // the bundled libintl calls libiconv_open, which comes from libiconv here
++    if target.contains("android") {
++        println!("cargo:rustc-link-lib=dylib=iconv");
++    }
++
+     let _ = try_gettext_dir() || try_gettext_dirs() || build_from_source();
+ }
+ 

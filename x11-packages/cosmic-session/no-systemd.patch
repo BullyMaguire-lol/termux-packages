@@ -1,0 +1,80 @@
+diff --git a/Justfile b/Justfile
+--- a/Justfile
++++ b/Justfile
+@@ -5,7 +5,6 @@ orca := '/usr/bin/orca'
+ cosmic_dconf_profile := prefix + '/share/dconf/profile/cosmic'
+ usrdir := absolute_path(clean(rootdir / prefix))
+ bindir := usrdir / 'bin'
+-systemddir := usrdir / 'lib' / 'systemd' / 'user'
+ sessiondir := usrdir / 'share' / 'wayland-sessions'
+ applicationdir := usrdir / 'share' / 'applications'
+ 
+@@ -38,9 +37,6 @@ install:
+     install -Dm0755 data/start-cosmic {{ bindir }}/start-cosmic
+     sed -i "s|DCONF_PROFILE=cosmic|DCONF_PROFILE={{ cosmic_dconf_profile }}|" {{ bindir }}/start-cosmic
+ 
+-    # systemd target
+-    install -Dm0644 data/cosmic-session.target {{ systemddir }}/cosmic-session.target
+-
+     # session
+     install -Dm0644 data/cosmic.desktop {{ sessiondir }}/cosmic.desktop
+ 
+diff --git a/data/start-cosmic b/data/start-cosmic
+--- a/data/start-cosmic
++++ b/data/start-cosmic
+@@ -2,22 +2,6 @@
+ 
+ set -e
+ 
+-# From: https://people.debian.org/~mpitt/systemd.conf-2016-graphical-session.pdf
+-
+-if command -v systemctl >/dev/null; then
+-    # robustness: if the previous graphical session left some failed units,
+-    # reset them so that they don't break this startup
+-    for unit in $(systemctl --user --no-legend --state=failed --plain list-units | cut -f1 -d' '); do
+-        partof="$(systemctl --user show -p PartOf --value "$unit")"
+-        for target in cosmic-session.target graphical-session.target; do
+-            if [ "$partof" = "$target" ]; then
+-                systemctl --user reset-failed "$unit"
+-                break
+-            fi
+-        done
+-    done
+-fi
+-
+ # use the user's preferred shell to acquire environment variables
+ # see: https://github.com/pop-os/cosmic-session/issues/23
+ if [ -n "${SHELL}" ]; then
+@@ -77,32 +61,6 @@ if [ -d "$XDG_RUNTIME_DIR/keyring" ]; then
+     fi
+ fi
+ 
+-if command -v systemctl >/dev/null; then
+-    # Import some variables that we explicitly want to have available
+-    # in the user session.
+-    systemctl --user import-environment XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DCONF_PROFILE ${SSH_AUTH_SOCK:+SSH_AUTH_SOCK}
+-
+-    # For environment variables already imported into the user's
+-    # session, if the value imported differs from the value in this
+-    # environment, update it.
+-    systemctl --user show-environment | while IFS= read -r env_var; do
+-        env_var_name="${env_var%%=*}"
+-        env_var_value="$(printenv "${env_var_name}" || true)"
+-
+-        # Skip current iteration if the environment variable's value
+-        # in the current envionment is unset.
+-        if [ -z "${env_var_value}" ]; then
+-            continue
+-        fi
+-
+-        # Skip updating variables where systemd already holds this exact value.
+-        if [ "${env_var}" = "${env_var_name}=${env_var_value}" ]; then
+-            continue
+-        fi
+-        systemctl --user import-environment "${env_var_name}" || true
+-    done
+-fi
+-
+ # Run cosmic-session
+ if [ -z "${DBUS_SESSION_BUS_ADDRESS}" ]; then
+     exec /usr/bin/dbus-run-session -- /usr/bin/cosmic-session
