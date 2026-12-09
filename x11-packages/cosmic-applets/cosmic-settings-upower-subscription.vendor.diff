@@ -1,0 +1,28 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -26,7 +26,7 @@
+     }
+ 
+     async fn display_device() -> zbus::Result<(UPowerProxy<'static>, DeviceProxy<'static>)> {
+-        let connection = zbus::Connection::system().await?;
++        let connection = zbus::Connection::session().await?;
+         let upower: UPowerProxy<'_> = UPowerProxy::new(&connection).await?;
+         let device_path = upower.get_display_device().await?;
+         Ok((upower, device_path))
+@@ -128,11 +128,15 @@
+     }
+ 
+     async fn events() -> zbus::Result<impl Stream<Item = KeyboardBacklightUpdate>> {
+-        let conn = zbus::Connection::system().await?;
++        let conn = zbus::Connection::session().await?;
+         let kbd_proxy = KbdBacklightProxy::builder(&conn).build().await?;
+         let (tx, rx) = unbounded_channel();
+ 
+         let max_brightness = kbd_proxy.get_max_brightness().await?;
++        // upowerd answers with 0 when there is no keyboard backlight
++        if max_brightness == 0 {
++            return Err(zbus::Error::Failure("no keyboard backlight".into()));
++        }
+         let brightness = kbd_proxy.get_brightness().await?;
+ 
+         let brightness_changed_stream = kbd_proxy.receive_brightness_changed().await?;

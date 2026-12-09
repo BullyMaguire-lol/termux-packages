@@ -1,0 +1,28 @@
+diff --git a/cosmic-applet-status-area/data/dbus-1/com.system76.CosmicStatusNotifierWatcher.service.in b/cosmic-applet-status-area/data/dbus-1/com.system76.CosmicStatusNotifierWatcher.service.in
+--- a/cosmic-applet-status-area/data/dbus-1/com.system76.CosmicStatusNotifierWatcher.service.in
++++ b/cosmic-applet-status-area/data/dbus-1/com.system76.CosmicStatusNotifierWatcher.service.in
+@@ -1,4 +1,3 @@
+ [D-BUS Service]
+ Name=com.system76.CosmicStatusNotifierWatcher
+ Exec=@bindir@/cosmic-applet-status-area --status-notifier-watcher
+-SystemdService=com.system76.CosmicStatusNotifierWatcher.service
+diff --git a/justfile b/justfile
+--- a/justfile
++++ b/justfile
+@@ -12,7 +12,6 @@ sharedir := rootdir + prefix + '/share'
+ iconsdir := sharedir + '/icons/hicolor'
+ prefixdir := prefix + '/bin'
+ bindir := rootdir + prefixdir
+-libdir := rootdir + prefix + '/lib'
+ default-schema-target := sharedir / 'cosmic'
+ cosmic-applets-bin := prefixdir / 'cosmic-applets'
+ metainfo := 'com.system76.CosmicApplets.metainfo.xml'
+@@ -56,8 +55,6 @@ _install_metainfo:
+ _install_status_notifier_watcher:
+     sed "s|@bindir@|{{ prefixdir }}|" cosmic-applet-status-area/data/dbus-1/com.system76.CosmicStatusNotifierWatcher.service.in > cosmic-applet-status-area/data/dbus-1/com.system76.CosmicStatusNotifierWatcher.service
+     install -Dm0644 cosmic-applet-status-area/data/dbus-1/com.system76.CosmicStatusNotifierWatcher.service {{ sharedir }}/dbus-1/services/com.system76.CosmicStatusNotifierWatcher.service
+-    sed "s|@bindir@|{{ prefixdir }}|" cosmic-applet-status-area/data/com.system76.CosmicStatusNotifierWatcher.service.in > cosmic-applet-status-area/data/com.system76.CosmicStatusNotifierWatcher.service
+-    install -Dm0644 cosmic-applet-status-area/data/com.system76.CosmicStatusNotifierWatcher.service {{ libdir }}/systemd/user/com.system76.CosmicStatusNotifierWatcher.service
+ 
+ _install_secret_agent_policy:
+     install -Dm0644 cosmic-applet-network/data/dbus-1/system.d/com.system76.CosmicSettings.Applet.NetworkManager.SecretAgent.conf {{ sharedir }}/dbus-1/system.d/com.system76.CosmicSettings.Applet.NetworkManager.SecretAgent.conf
