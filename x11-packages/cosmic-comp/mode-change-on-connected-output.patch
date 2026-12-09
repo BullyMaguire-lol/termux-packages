@@ -1,0 +1,57 @@
+diff --git a/src/backend/kms/device.rs b/src/backend/kms/device.rs
+index 2eb14d1..3fbb650 100644
+--- a/src/backend/kms/device.rs
++++ b/src/backend/kms/device.rs
+@@ -284,6 +284,16 @@ impl State {
+             let backend = self.backend.kms();
+             if let Some(device) = backend.drm_devices.get_mut(&drm_node) {
+                 let changes = device.enumerate_surfaces()?;
++                let unchanged = device
++                    .inner
++                    .outputs
++                    .keys()
++                    .filter(|conn| {
++                        !changes.removed.contains(conn)
++                            && !changes.added.iter().any(|(c, _)| c == *conn)
++                    })
++                    .copied()
++                    .collect::<Vec<_>>();
+ 
+                 let mut w = self.common.shell.read().global_space().size.w as u32;
+                 for conn in changes.removed {
+@@ -344,6 +354,35 @@ impl State {
+                         }
+                     }
+                 }
++
++                // virtual displays can change modes without a reconnect
++                for conn in unchanged {
++                    let Some(output) = device.inner.outputs.get(&conn) else {
++                        continue;
++                    };
++                    let Ok(info) = device.drm.device_mut().get_connector(conn, false) else {
++                        continue;
++                    };
++                    let still_valid = output.current_mode().is_some_and(|current| {
++                        info.modes().iter().any(|mode| {
++                            (mode.size().0 as i32, mode.size().1 as i32)
++                                == (current.size.w, current.size.h)
++                        })
++                    });
++                    if still_valid || info.modes().is_empty() {
++                        continue;
++                    }
++                    let loc = output.current_location();
++                    if let Err(err) = populate_modes(
++                        device.drm.device_mut(),
++                        output,
++                        conn,
++                        true,
++                        (loc.x as u32, loc.y as u32),
++                    ) {
++                        warn!(?err, "Failed to update modes of {}", output.name());
++                    }
++                }
+             }
+         }
+ 
