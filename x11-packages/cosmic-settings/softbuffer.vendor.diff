@@ -1,0 +1,50 @@
+--- a/src/wayland/buffer.rs
++++ b/src/wayland/buffer.rs
+@@ -16,7 +16,7 @@
+ 
+ use super::State;
+ 
+-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
++#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "android"))]
+ fn create_memfile() -> File {
+     use rustix::fs::{MemfdFlags, SealFlags};
+ 
+@@ -28,7 +28,7 @@
+     File::from(fd)
+ }
+ 
+-#[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
++#[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "android")))]
+ fn create_memfile() -> File {
+     use rustix::{fs::Mode, io::Errno, shm::ShmOFlags};
+     use std::iter;
+--- a/src/x11.rs
++++ b/src/x11.rs
+@@ -13,8 +13,10 @@
+ };
+ use rustix::{
+     fd::{AsFd, BorrowedFd, OwnedFd},
+-    mm, shm as posix_shm,
++    mm,
+ };
++#[cfg(not(target_os = "android"))]
++use rustix::shm as posix_shm;
+ 
+ use std::{
+     collections::HashSet,
+@@ -812,6 +814,15 @@
+ }
+ 
+ /// Create a shared memory identifier.
++#[cfg(target_os = "android")]
++fn create_shm_id() -> io::Result<OwnedFd> {
++    // no shm_open on android
++    let fd = rustix::fs::memfd_create("softbuffer-x11", rustix::fs::MemfdFlags::CLOEXEC)?;
++    Ok(fd)
++}
++
++/// Create a shared memory identifier.
++#[cfg(not(target_os = "android"))]
+ fn create_shm_id() -> io::Result<OwnedFd> {
+     use posix_shm::{Mode, ShmOFlags};
+ 

@@ -1,0 +1,394 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1568,7 +1568,6 @@ dependencies = [
+  "clap",
+  "color-eyre",
+  "cosmic-bg-config",
+- "cosmic-bluez-zbus",
+  "cosmic-comp-config",
+  "cosmic-config",
+  "cosmic-idle-config",
+@@ -1582,7 +1581,6 @@ dependencies = [
+  "cosmic-settings-accessibility-subscription",
+  "cosmic-settings-airplane-mode-subscription",
+  "cosmic-settings-audio-client",
+- "cosmic-settings-bluetooth-subscription",
+  "cosmic-settings-config",
+  "cosmic-settings-daemon-config",
+  "cosmic-settings-page",
+@@ -1644,7 +1642,6 @@ dependencies = [
+  "xkb-data",
+  "xkeysym",
+  "zbus 6.5.0",
+- "zbus_polkit",
+ ]
+ 
+ [[package]]
+@@ -9345,20 +9342,6 @@ dependencies = [
+  "zvariant",
+ ]
+ 
+-[[package]]
+-name = "zbus_polkit"
+-version = "7.0.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "16070cc687169c30b9355d6421d8ff44bb3e396de487573f0fd4d72bf55dcb31"
+-dependencies = [
+- "bitflags 2.13.2",
+- "serde",
+- "serde_repr",
+- "static_assertions",
+- "zbus 6.5.0",
+- "zcheapstr",
+-]
+-
+ [[package]]
+ name = "zbus_utils"
+ version = "6.1.0"
+diff --git a/cosmic-settings/Cargo.toml b/cosmic-settings/Cargo.toml
+--- a/cosmic-settings/Cargo.toml
++++ b/cosmic-settings/Cargo.toml
+@@ -10,7 +10,6 @@ xdgen = "0.1"
+ 
+ [dependencies]
+ 
+-zbus_polkit = { version = "7.0.0", optional = true }
+ accounts-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings", optional = true }
+ anyhow = "1.0"
+ ashpd = { version = "0.14", default-features = false, features = [
+@@ -37,7 +36,6 @@ cosmic-settings-page = { path = "../page" }
+ cosmic-settings-accessibility-subscription = { path = "../subscriptions/accessibility", optional = true }
+ cosmic-settings-a11y-manager-subscription = { path = "../subscriptions/a11y-manager", optional = true }
+ cosmic-settings-airplane-mode-subscription = { path = "../subscriptions/airplane-mode", optional = true }
+-cosmic-settings-bluetooth-subscription = { path = "../subscriptions/bluetooth", optional = true }
+ cosmic-settings-sound = { path = "../pages/sound", optional = true }
+ cosmic-settings-upower-subscription = { path = "../subscriptions/upower", optional = true }
+ cosmic-settings-wallpaper = { path = "../pages/wallpapers" }
+@@ -86,7 +84,6 @@ tracing.workspace = true
+ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+ udev = { version = "0.9.3", optional = true }
+ upower-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings", optional = true }
+-cosmic-bluez-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings", optional = true }
+ url = "2.5.9"
+ xkb-data = "0.2.2"
+ xkeysym = { version = "0.2.1", optional = true }
+@@ -123,18 +120,15 @@ git = "https://github.com/AerynOS/locales-rs"
+ optional = true
+ 
+ [features]
+-default = ["a11y", "avif", "linux", "single-instance", "wgpu", "systemd"]
++default = ["a11y", "avif", "linux", "single-instance", "wgpu"]
+ avif = ["image/avif-native"]
+ gettext = ["dep:gettext-rs"]
+-systemd = []
+-openrc = []
+ 
+ # Default features for Linux
+ linux = [
+     "cosmic-comp-config",
+     "page-accessibility",
+     "page-about",
+-    "page-bluetooth",
+     "page-date",
+     "page-default-apps",
+     "page-display",
+@@ -144,7 +138,6 @@ linux = [
+     "page-power",
+     "page-region",
+     "page-sound",
+-    "page-users",
+     "page-window-management",
+     "page-workspaces",
+     "xdg-portal",
+@@ -164,11 +157,6 @@ page-accessibility = [
+     "dep:cosmic-settings-a11y-manager-subscription",
+ ]
+ page-about = ["dep:hostname1-zbus", "dep:sysinfo", "dep:zbus"]
+-page-bluetooth = [
+-    "dep:cosmic-settings-bluetooth-subscription",
+-    "dep:zbus",
+-    "dep:cosmic-bluez-zbus",
+-]
+ page-date = ["dep:timedate1-zbus", "dep:zbus"]
+ page-default-apps = ["dep:cosmic-settings-config", "dep:mime-apps"]
+ page-display = ["dep:udev"]
+@@ -191,7 +179,6 @@ page-region = [
+     "dep:accounts-zbus",
+ ]
+ page-sound = ["dep:cosmic-settings-audio-client", "dep:cosmic-settings-sound"]
+-page-users = ["xdg-portal", "dep:accounts-zbus", "dep:zbus", "dep:zbus_polkit"]
+ page-window-management = ["cosmic-comp-config", "dep:cosmic-settings-config"]
+ page-workspaces = ["cosmic-comp-config"]
+ 
+diff --git a/cosmic-settings/build.rs b/cosmic-settings/build.rs
+--- a/cosmic-settings/build.rs
++++ b/cosmic-settings/build.rs
+@@ -36,12 +36,6 @@ fn main() {
+             "xdg-entry-applications-comment",
+             "xdg-entry-applications-keywords",
+         ),
+-        (
+-            "com.system76.CosmicSettings.Bluetooth",
+-            "bluetooth",
+-            "xdg-entry-bluetooth-comment",
+-            "xdg-entry-bluetooth-keywords",
+-        ),
+         (
+             "com.system76.CosmicSettings.DateTime",
+             "xdg-entry-date-time",
+@@ -150,12 +144,6 @@ fn main() {
+             "xdg-entry-touchpad-comment",
+             "xdg-entry-touchpad-keywords",
+         ),
+-        (
+-            "com.system76.CosmicSettings.Users",
+-            "xdg-entry-users",
+-            "xdg-entry-users-comment",
+-            "xdg-entry-users-keywords",
+-        ),
+         (
+             "com.system76.CosmicSettings.Vpn",
+             "vpn",
+diff --git a/cosmic-settings/src/app.rs b/cosmic-settings/src/app.rs
+--- a/cosmic-settings/src/app.rs
++++ b/cosmic-settings/src/app.rs
+@@ -5,8 +5,6 @@ use crate::PageCommands;
+ use crate::config::Config;
+ #[cfg(feature = "page-accessibility")]
+ use crate::pages::accessibility;
+-#[cfg(feature = "page-bluetooth")]
+-use crate::pages::bluetooth;
+ use crate::pages::desktop::{self, appearance, wallpaper};
+ #[cfg(feature = "page-display")]
+ use crate::pages::display;
+@@ -88,8 +86,6 @@ impl SettingsApp {
+                 self.pages.page_id::<desktop::appearance::Page>()
+             }
+             PageCommands::Applications => self.pages.page_id::<applications::Page>(),
+-            #[cfg(feature = "page-bluetooth")]
+-            PageCommands::Bluetooth => self.pages.page_id::<bluetooth::Page>(),
+             #[cfg(feature = "page-date")]
+             PageCommands::DateTime => self.pages.page_id::<time::date::Page>(),
+             #[cfg(feature = "page-default-apps")]
+@@ -142,8 +138,6 @@ impl SettingsApp {
+             PageCommands::Touchpad => self.pages.page_id::<input::touchpad::Page>(),
+             #[cfg(feature = "pop-os")]
+             PageCommands::OsUpdates => self.pages.page_id::<system::os_updates::Page>(),
+-            #[cfg(feature = "page-users")]
+-            PageCommands::Users => self.pages.page_id::<system::users::Page>(),
+             #[cfg(feature = "page-networking")]
+             PageCommands::Vpn => self.pages.page_id::<networking::vpn::Page>(),
+             PageCommands::Wallpaper => self.pages.page_id::<desktop::wallpaper::Page>(),
+@@ -231,8 +225,6 @@ impl cosmic::Application for SettingsApp {
+ 
+         #[cfg(feature = "page-networking")]
+         app.insert_page::<networking::Page>();
+-        #[cfg(feature = "page-bluetooth")]
+-        app.insert_page::<bluetooth::Page>();
+         #[cfg(feature = "page-accessibility")]
+         app.insert_page::<accessibility::Page>();
+         let desktop_id = app.insert_page::<desktop::Page>().id();
+@@ -476,13 +468,6 @@ impl cosmic::Application for SettingsApp {
+                     page::update!(self.pages, message, applications::Page);
+                 }
+ 
+-                #[cfg(feature = "page-bluetooth")]
+-                crate::pages::Message::Bluetooth(message) => {
+-                    if let Some(page) = self.pages.page_mut::<bluetooth::Page>() {
+-                        return page.update(message).map(Into::into);
+-                    }
+-                }
+-
+                 #[cfg(feature = "page-date")]
+                 crate::pages::Message::DateAndTime(message) => {
+                     if let Some(page) = self.pages.page_mut::<time::date::Page>() {
+@@ -652,13 +637,6 @@ impl cosmic::Application for SettingsApp {
+                     }
+                 }
+ 
+-                #[cfg(feature = "page-users")]
+-                crate::pages::Message::User(message) => {
+-                    if let Some(page) = self.pages.page_mut::<system::users::Page>() {
+-                        return page.update(message).map(Into::into);
+-                    }
+-                }
+-
+                 #[cfg(feature = "page-input")]
+                 crate::pages::Message::SystemShortcuts(message) => {
+                     if let Some(page) = self
+diff --git a/cosmic-settings/src/main.rs b/cosmic-settings/src/main.rs
+--- a/cosmic-settings/src/main.rs
++++ b/cosmic-settings/src/main.rs
+@@ -7,12 +7,6 @@
+ #![allow(clippy::cast_lossless)]
+ #![allow(clippy::too_many_lines)]
+ 
+-#[cfg(not(any(feature = "systemd", feature = "openrc")))]
+-compile_error!(
+-    "At least one service manager feature must be enabled. \
+-     Enable 'systemd' or 'openrc' for bluetooth service management."
+-);
+-
+ pub mod app;
+ use std::str::FromStr;
+ 
+@@ -22,7 +16,6 @@ pub mod config;
+ #[macro_use]
+ pub mod localize;
+ pub mod pages;
+-pub mod service_manager;
+ pub mod subscription;
+ pub mod theme;
+ pub mod utils;
+@@ -98,9 +91,6 @@ pub enum PageCommands {
+     },
+     /// Applications settings page
+     Applications,
+-    /// Bluetooth settings page
+-    #[cfg(feature = "page-bluetooth")]
+-    Bluetooth,
+     /// Date & Time settings page
+     #[cfg(feature = "page-date")]
+     DateTime,
+@@ -162,9 +152,6 @@ pub enum PageCommands {
+     /// Touchpad settings page
+     #[cfg(feature = "page-input")]
+     Touchpad,
+-    /// Users settings page
+-    #[cfg(feature = "page-users")]
+-    Users,
+     /// VPN settings page
+     #[cfg(feature = "page-networking")]
+     Vpn,
+diff --git a/cosmic-settings/src/pages/mod.rs b/cosmic-settings/src/pages/mod.rs
+--- a/cosmic-settings/src/pages/mod.rs
++++ b/cosmic-settings/src/pages/mod.rs
+@@ -6,8 +6,6 @@ use cosmic_settings_page::Entity;
+ #[cfg(feature = "page-accessibility")]
+ pub mod accessibility;
+ pub mod applications;
+-#[cfg(feature = "page-bluetooth")]
+-pub mod bluetooth;
+ pub mod desktop;
+ #[cfg(feature = "page-display")]
+ pub mod display;
+@@ -41,8 +39,6 @@ pub enum Message {
+     AppearanceTheme(desktop::appearance::Message),
+     AppearancePreview(Option<cosmic::theme::Theme>),
+     Applications(applications::Message),
+-    #[cfg(feature = "page-bluetooth")]
+-    Bluetooth(bluetooth::Message),
+     #[cfg(feature = "page-input")]
+     CustomShortcuts(input::keyboard::shortcuts::custom::Message),
+     #[cfg(feature = "page-date")]
+@@ -99,8 +95,6 @@ pub enum Message {
+     StartupApps(applications::startup_apps::Message),
+     #[cfg(feature = "pop-os")]
+     Updates(system::os_updates::Message),
+-    #[cfg(feature = "page-users")]
+-    User(system::users::Message),
+     #[cfg(feature = "page-input")]
+     SystemShortcuts(input::keyboard::shortcuts::ShortcutMessage),
+     #[cfg(feature = "page-input")]
+diff --git a/cosmic-settings/src/pages/system/mod.rs b/cosmic-settings/src/pages/system/mod.rs
+--- a/cosmic-settings/src/pages/system/mod.rs
++++ b/cosmic-settings/src/pages/system/mod.rs
+@@ -7,8 +7,6 @@ pub mod about;
+ pub mod info;
+ #[cfg(feature = "pop-os")]
+ pub mod os_updates;
+-#[cfg(feature = "page-users")]
+-pub mod users;
+ 
+ use cosmic_settings_page as page;
+ 
+@@ -36,11 +34,6 @@ impl page::AutoBind<crate::pages::Message> for Page {
+             page = page.sub_page::<os_updates::Page>();
+         }
+ 
+-        #[cfg(feature = "page-users")]
+-        {
+-            page = page.sub_page::<users::Page>();
+-        }
+-
+         #[cfg(feature = "page-about")]
+         {
+             page = page.sub_page::<about::Page>();
+diff --git a/justfile b/justfile
+--- a/justfile
++++ b/justfile
+@@ -11,9 +11,6 @@ iconsdir := usrdir / 'share' / 'icons' / 'hicolor'
+ # Installation target paths
+ bin-dst := usrdir / 'bin' / name
+ metainfo-dst := usrdir / 'share' / 'metainfo' / appid + '.metainfo.xml'
+-polkit-actions-dst := usrdir / 'share' / 'polkit-1' / 'actions'
+-policy-users-dst := polkit-actions-dst / appid + '.Users.policy'
+-polkit-rules-dst := usrdir / 'share' / 'polkit-1' / 'rules.d' / 'cosmic-settings.rules'
+ 
+ import 'cargo.just'
+ 
+@@ -28,8 +25,6 @@ build-deb:
+ # Install everything
+ install:
+     install -Dm0644 {{'resources' / appid + '.metainfo.xml'}} {{metainfo-dst}}
+-    install -Dm0644 {{'resources' / 'polkit-1' / 'rules.d' / 'cosmic-settings.rules'}} {{polkit-rules-dst}}
+-    install -Dm0644 {{'resources' / 'polkit-1' / 'actions' / appid + '.Users.policy'}} {{policy-users-dst}}
+     install -Dm0755 {{cargo-target-dir / 'release' / name}} {{bin-dst}}
+     cd target/xdgen && find * -type f -exec install -Dm0644 '{}' '{{appdir}}/{}' \;
+     cd resources/default_schema && find * -type f -exec install -Dm0644 '{}' '{{default-schema-target}}/{}' \;
+@@ -37,7 +32,7 @@ install:
+ 
+ # Uninstalls everything (requires same arguments as given to install)
+ uninstall:
+-    rm {{bin-dst}} {{metainfo-dst}} {{polkit-rules-dst}} {{policy-users-dst}}
++    rm {{bin-dst}} {{metainfo-dst}}
+     cd target/xdgen && find * -type f -exec rm '{{appdir}}/{}' \;
+     cd resources/default_schema && find * -type f -exec rm '{{default-schema-target}}/{}' \;
+     cd resources/icons && find * -type f -exec rm '{{iconsdir}}/{}' \;
+@@ -54,30 +49,22 @@ check-features:
+     #!/usr/bin/env bash
+     set -ex
+     cargo check
+-    for service_manager in \
+-        "systemd" \
+-        "openrc"
++    for feature in \
++        "page-accessibility" \
++        "page-about" \
++        "page-date" \
++        "page-default-apps" \
++        "page-display" \
++        "page-input" \
++        "page-legacy-applications" \
++        "page-networking" \
++        "page-power" \
++        "page-region" \
++        "page-sound" \
++        "page-window-management" \
++        "page-workspaces"
+     do
+-        cargo check --no-default-features --features "${service_manager}"
+-        for feature in \
+-            "page-accessibility" \
+-            "page-about" \
+-            "page-bluetooth" \
+-            "page-date" \
+-            "page-default-apps" \
+-            "page-display" \
+-            "page-input" \
+-            "page-legacy-applications" \
+-            "page-networking" \
+-            "page-power" \
+-            "page-region" \
+-            "page-sound" \
+-            "page-users" \
+-            "page-window-management" \
+-            "page-workspaces"
+-        do
+-            cargo check --no-default-features --features "${feature},${service_manager}"
+-        done
++        cargo check --no-default-features --features "${feature}"
+     done
+ 
+ # Bump cargo version, create git commit, and create tag
