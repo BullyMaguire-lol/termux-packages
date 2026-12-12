@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<dump>
+  <enum name="GUdevDeviceType" get-type="g_udev_device_type_get_type">
+    <member name="G_UDEV_DEVICE_TYPE_NONE" nick="none" value="0"/>
+    <member name="G_UDEV_DEVICE_TYPE_BLOCK" nick="block" value="98"/>
+    <member name="G_UDEV_DEVICE_TYPE_CHAR" nick="char" value="99"/>
+  </enum>  <class name="GUdevClient" get-type="g_udev_client_get_type" parents="GObject">
+    <property name="subsystems" type="GStrv" flags="11"/>
+    <signal name="uevent" return="void" when="last">
+      <param type="gchararray"/>
+      <param type="GUdevDevice"/>
+    </signal>
+  </class>
+  <class name="GUdevDevice" get-type="g_udev_device_get_type" parents="GObject">
+  </class>
+  <class name="GUdevEnumerator" get-type="g_udev_enumerator_get_type" parents="GObject">
+    <property name="client" type="GUdevClient" flags="11"/>
+  </class>
+</dump>
