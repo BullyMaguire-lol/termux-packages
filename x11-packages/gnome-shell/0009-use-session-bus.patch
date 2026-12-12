@@ -1,0 +1,316 @@
+--- a/js/gdm/authPrompt.js
++++ b/js/gdm/authPrompt.js
+@@ -40,7 +40,7 @@ class ParentalControlsShield extends St.BoxLayout {
+ 
+         this._requestExtensionCookie = null;
+ 
+-        this._timerChildProxy = new TimerChildProxy(Gio.DBus.system,
++        this._timerChildProxy = new TimerChildProxy(Gio.DBus.session,
+             'org.freedesktop.MalcontentTimer1',
+             '/org/freedesktop/MalcontentTimer1',
+             (proxy, error) => {
+--- a/js/gdm/fingerprintManager.js
++++ b/js/gdm/fingerprintManager.js
+@@ -48,7 +48,7 @@ class FingerprintManager extends GObject.Object {
+         super();
+ 
+         this._fingerprintManagerProxy = new Gio.DBusProxy({
+-            g_connection: Gio.DBus.system,
++            g_connection: Gio.DBus.session,
+             g_name: 'net.reactivated.Fprint',
+             g_object_path: '/net/reactivated/Fprint/Manager',
+             g_interface_name: FprintManagerInfo.name,
+@@ -101,7 +101,7 @@ class FingerprintManager extends GObject.Object {
+ 
+     _getFprintDeviceProxy(devicePath) {
+         return new Gio.DBusProxy({
+-            g_connection: Gio.DBus.system,
++            g_connection: Gio.DBus.session,
+             g_name: 'net.reactivated.Fprint',
+             g_object_path: devicePath,
+             g_interface_name: FprintDeviceInfo.name,
+--- a/js/gdm/oVirt.js
++++ b/js/gdm/oVirt.js
+@@ -18,7 +18,7 @@ let _oVirtCredentialsManager = null;
+ 
+ function OVirtCredentials() {
+     var self = new Gio.DBusProxy({
+-        g_connection: Gio.DBus.system,
++        g_connection: Gio.DBus.session,
+         g_interface_name: OVirtCredentialsInfo.name,
+         g_interface_info: OVirtCredentialsInfo,
+         g_name: 'org.ovirt.vdsm.Credentials',
+--- a/js/gdm/realmd.js
++++ b/js/gdm/realmd.js
+@@ -16,7 +16,7 @@ export class Manager extends Signals.EventEmitter {
+     constructor() {
+         super();
+ 
+-        this._aggregateProvider = new Provider(Gio.DBus.system,
++        this._aggregateProvider = new Provider(Gio.DBus.session,
+             'org.freedesktop.realmd',
+             '/org/freedesktop/realmd',
+             this._reloadRealms.bind(this));
+@@ -38,7 +38,7 @@ export class Manager extends Signals.EventEmitter {
+             return;
+ 
+         for (let i = 0; i < realmPaths.length; i++) {
+-            new Realm(Gio.DBus.system,
++            new Realm(Gio.DBus.session,
+                 'org.freedesktop.realmd',
+                 realmPaths[i],
+                 this._onRealmLoaded.bind(this));
+@@ -98,7 +98,7 @@ export class Manager extends Signals.EventEmitter {
+     }
+ 
+     release() {
+-        new Service(Gio.DBus.system,
++        new Service(Gio.DBus.session,
+             'org.freedesktop.realmd',
+             '/org/freedesktop/realmd',
+             service => service.ReleaseAsync().catch(logError));
+--- a/js/misc/loginManager.js
++++ b/js/misc/loginManager.js
+@@ -38,7 +38,7 @@ function versionCompare(required, reference) {
+ export function canLock() {
+     try {
+         const params = GLib.Variant.new('(ss)', ['org.gnome.DisplayManager.Manager', 'Version']);
+-        const result = Gio.DBus.system.call_sync(
++        const result = Gio.DBus.session.call_sync(
+             'org.gnome.DisplayManager',
+             '/org/gnome/DisplayManager/Manager',
+             'org.freedesktop.DBus.Properties',
+@@ -56,7 +56,7 @@ export function canLock() {
+ export async function registerSessionWithGDM() {
+     log('Registering session with GDM');
+     try {
+-        await Gio.DBus.system.call(
++        await Gio.DBus.session.call(
+             'org.gnome.DisplayManager',
+             '/org/gnome/DisplayManager/Manager',
+             'org.gnome.DisplayManager.Manager',
+@@ -74,7 +74,7 @@ export async function registerSessionWithGDM() {
+ export async function registerDisplayWithGDM() {
+     log('Registering display with GDM');
+     try {
+-        await Gio.DBus.system.call(
++        await Gio.DBus.session.call(
+             'org.gnome.DisplayManager',
+             '/org/gnome/DisplayManager/Manager',
+             'org.gnome.DisplayManager.Manager',
+@@ -113,7 +113,7 @@ class LoginManagerSystemd extends Signals.EventEmitter {
+ 
+         this._preparingForSleep = false;
+ 
+-        this._proxy = new SystemdLoginManager(Gio.DBus.system,
++        this._proxy = new SystemdLoginManager(Gio.DBus.session,
+             'org.freedesktop.login1',
+             '/org/freedesktop/login1');
+         this._proxy.connectSignal('PrepareForSleep',
+@@ -130,7 +130,7 @@ class LoginManagerSystemd extends Signals.EventEmitter {
+         try {
+             const [objectPath] = await this._proxy.GetUserAsync(uid);
+             this._userProxy = await SystemdLoginUser.newAsync(
+-                Gio.DBus.system, 'org.freedesktop.login1', objectPath);
++                Gio.DBus.session, 'org.freedesktop.login1', objectPath);
+             return this._userProxy;
+         } catch (error) {
+             logError(error, `Could not get a proxy for user ${uid}`);
+@@ -147,7 +147,7 @@ class LoginManagerSystemd extends Signals.EventEmitter {
+             log('Unset XDG_SESSION_ID, getCurrentSessionProxy() called outside a user session. Asking logind directly.');
+             try {
+                 const autoSession = await SystemdLoginSession.newAsync(
+-                    Gio.DBus.system, 'org.freedesktop.login1', '/org/freedesktop/login1/session/auto');
++                    Gio.DBus.session, 'org.freedesktop.login1', '/org/freedesktop/login1/session/auto');
+                 sessionId = autoSession.Id;
+             } catch (error) {
+                 logError(error, 'Failed to get session from logind');
+@@ -159,7 +159,7 @@ class LoginManagerSystemd extends Signals.EventEmitter {
+         try {
+             const [objectPath] = await this._proxy.GetSessionAsync(sessionId);
+             this._currentSession = await SystemdLoginSession.newAsync(
+-                Gio.DBus.system, 'org.freedesktop.login1', objectPath);
++                Gio.DBus.session, 'org.freedesktop.login1', objectPath);
+             return this._currentSession;
+         } catch (error) {
+             logError(error, `Could not get proxy for session ${sessionId}`);
+@@ -196,7 +196,7 @@ class LoginManagerSystemd extends Signals.EventEmitter {
+     }
+ 
+     getSession(objectPath) {
+-        return new SystemdLoginSession(Gio.DBus.system, 'org.freedesktop.login1', objectPath);
++        return new SystemdLoginSession(Gio.DBus.session, 'org.freedesktop.login1', objectPath);
+     }
+ 
+     async inhibit(reason, cancellable) {
+--- a/js/misc/modemManager.js
++++ b/js/misc/modemManager.js
+@@ -148,7 +148,7 @@ export const ModemGsm = GObject.registerClass(
+ class ModemGsm extends ModemBase {
+     _init(path) {
+         super._init();
+-        this._proxy = new ModemGsmNetworkProxy(Gio.DBus.system, 'org.freedesktop.ModemManager', path);
++        this._proxy = new ModemGsmNetworkProxy(Gio.DBus.session, 'org.freedesktop.ModemManager', path);
+ 
+         // Code is duplicated because the function have different signatures
+         this._proxy.connectSignal('SignalQuality', (proxy, sender, [quality]) => {
+@@ -182,7 +182,7 @@ export const ModemCdma = GObject.registerClass(
+ class ModemCdma extends ModemBase {
+     _init(path) {
+         super._init();
+-        this._proxy = new ModemCdmaProxy(Gio.DBus.system, 'org.freedesktop.ModemManager', path);
++        this._proxy = new ModemCdmaProxy(Gio.DBus.session, 'org.freedesktop.ModemManager', path);
+ 
+         this._proxy.connectSignal('SignalQuality', (proxy, sender, params) => {
+             this._setSignalQuality(params[0]);
+@@ -242,9 +242,9 @@ export const BroadbandModem = GObject.registerClass({
+ }, class BroadbandModem extends ModemBase {
+     _init(path, capabilities) {
+         super._init({capabilities});
+-        this._proxy = new BroadbandModemProxy(Gio.DBus.system, 'org.freedesktop.ModemManager1', path);
+-        this._proxy_3gpp = new BroadbandModem3gppProxy(Gio.DBus.system, 'org.freedesktop.ModemManager1', path);
+-        this._proxy_cdma = new BroadbandModemCdmaProxy(Gio.DBus.system, 'org.freedesktop.ModemManager1', path);
++        this._proxy = new BroadbandModemProxy(Gio.DBus.session, 'org.freedesktop.ModemManager1', path);
++        this._proxy_3gpp = new BroadbandModem3gppProxy(Gio.DBus.session, 'org.freedesktop.ModemManager1', path);
++        this._proxy_cdma = new BroadbandModemCdmaProxy(Gio.DBus.session, 'org.freedesktop.ModemManager1', path);
+ 
+         this._proxy.connect('g-properties-changed', (proxy, properties) => {
+             const signalQualityChanged = !!properties.lookup_value('SignalQuality', null);
+--- a/js/misc/parentalControlsManager.js
++++ b/js/misc/parentalControlsManager.js
+@@ -89,7 +89,7 @@ const ParentalControlsManager = GObject.registerClass({
+         }
+ 
+         try {
+-            const connection = await Gio.DBus.get(Gio.BusType.SYSTEM, null);
++            const connection = await Gio.DBus.get(Gio.BusType.SESSION, null);
+             this._manager = new Malcontent.Manager({connection});
+             this._appFilter = await this._getAppFilter();
+ 
+--- a/js/misc/timeLimitsManager.js
++++ b/js/misc/timeLimitsManager.js
+@@ -190,7 +190,7 @@ export const TimeLimitsManager = GObject.registerClass({
+         this._estimatedTimes = [];
+         this._timerChildProxyFactory = timerChildProxyFactory ?? {
+             new: () => {
+-                return new TimerChildProxy(Gio.DBus.system,
++                return new TimerChildProxy(Gio.DBus.session,
+                     'org.freedesktop.MalcontentTimer1',
+                     '/org/freedesktop/MalcontentTimer1',
+                     (proxy, error) => {
+--- a/js/ui/endSessionDialog.js
++++ b/js/ui/endSessionDialog.js
+@@ -221,7 +221,7 @@ class EndSessionDialog extends ModalDialog.ModalDialog {
+         // its systemd file, to not use too many resources right after login
+         this._softwareOfflineUpdatesProxy = null;
+ 
+-        this._powerProxy = new UPowerProxy(Gio.DBus.system,
++        this._powerProxy = new UPowerProxy(Gio.DBus.session,
+             'org.freedesktop.UPower',
+             '/org/freedesktop/UPower/devices/DisplayDevice',
+             (proxy, error) => {
+@@ -585,7 +585,7 @@ class EndSessionDialog extends ModalDialog.ModalDialog {
+ 
+         const sessions = await this._loginManager.listSessions();
+         for (const [id_, uid_, userName, seat_, sessionPath] of sessions) {
+-            const proxy = new LogindSession(Gio.DBus.system, 'org.freedesktop.login1', sessionPath);
++            const proxy = new LogindSession(Gio.DBus.session, 'org.freedesktop.login1', sessionPath);
+ 
+             if (proxy.Class !== 'user')
+                 continue;
+--- a/js/ui/status/keyboard.js
++++ b/js/ui/status/keyboard.js
+@@ -203,7 +203,7 @@ class InputSourceSystemSettings extends InputSourceSettings {
+ 
+         this._reload();
+ 
+-        Gio.DBus.system.signal_subscribe(this._BUS_NAME,
++        Gio.DBus.session.signal_subscribe(this._BUS_NAME,
+             this._BUS_PROPS_IFACE,
+             'PropertiesChanged',
+             this._BUS_PATH,
+@@ -215,7 +215,7 @@ class InputSourceSystemSettings extends InputSourceSettings {
+     async _reload() {
+         let props;
+         try {
+-            const result = await Gio.DBus.system.call(
++            const result = await Gio.DBus.session.call(
+                 this._BUS_NAME,
+                 this._BUS_PATH,
+                 this._BUS_PROPS_IFACE,
+--- a/js/ui/status/location.js
++++ b/js/ui/status/location.js
+@@ -80,11 +80,11 @@ const GeoclueAgent = GObject.registerClass({
+             this);
+ 
+         this._agent = Gio.DBusExportedObject.wrapJSObject(AgentIface, this);
+-        this._agent.export(Gio.DBus.system, '/org/freedesktop/GeoClue2/Agent');
++        this._agent.export(Gio.DBus.session, '/org/freedesktop/GeoClue2/Agent');
+ 
+         this.connect('notify::enabled', this._onMaxAccuracyLevelChanged.bind(this));
+ 
+-        this._watchId = Gio.bus_watch_name(Gio.BusType.SYSTEM,
++        this._watchId = Gio.bus_watch_name(Gio.BusType.SESSION,
+             'org.freedesktop.GeoClue2',
+             0,
+             this._connectToGeoclue.bind(this),
+@@ -137,7 +137,7 @@ const GeoclueAgent = GObject.registerClass({
+             return false;
+ 
+         this._connecting = true;
+-        new GeoclueManager(Gio.DBus.system,
++        new GeoclueManager(Gio.DBus.session,
+             'org.freedesktop.GeoClue2',
+             '/org/freedesktop/GeoClue2/Manager',
+             this._onManagerProxyReady.bind(this));
+--- a/js/ui/status/powerProfiles.js
++++ b/js/ui/status/powerProfiles.js
+@@ -54,7 +54,7 @@ class PowerProfilesToggle extends QuickMenuToggle {
+                 : global.settings.get_string(LAST_PROFILE_KEY);
+         });
+ 
+-        this._proxy = new PowerProfilesProxy(Gio.DBus.system, BUS_NAME, OBJECT_PATH,
++        this._proxy = new PowerProfilesProxy(Gio.DBus.session, BUS_NAME, OBJECT_PATH,
+             (proxy, error) => {
+                 if (error) {
+                     log(error.message);
+--- a/js/ui/status/system.js
++++ b/js/ui/status/system.js
+@@ -37,7 +37,7 @@ const PowerToggle = GObject.registerClass({
+ 
+         this.add_style_class_name('power-item');
+ 
+-        this._proxy = new PowerManagerProxy(Gio.DBus.system, BUS_NAME, OBJECT_PATH,
++        this._proxy = new PowerManagerProxy(Gio.DBus.session, BUS_NAME, OBJECT_PATH,
+             (proxy, error) => {
+                 if (error)
+                     console.error(error.message);
+--- a/js/ui/status/thunderbolt.js
++++ b/js/ui/status/thunderbolt.js
+@@ -64,7 +64,7 @@ class Client extends Signals.EventEmitter {
+         const nodeInfo = Gio.DBusNodeInfo.new_for_xml(BoltClientInterface);
+         try {
+             this._proxy = await Gio.DBusProxy.new(
+-                Gio.DBus.system,
++                Gio.DBus.session,
+                 Gio.DBusProxyFlags.DO_NOT_AUTO_START,
+                 nodeInfo.lookup_interface(BOLT_DBUS_CLIENT_IFACE),
+                 BOLT_DBUS_NAME,
+@@ -94,7 +94,7 @@ class Client extends Signals.EventEmitter {
+ 
+     _onDeviceAdded(proxy, emitter, params) {
+         const [path] = params;
+-        const device = new BoltDeviceProxy(Gio.DBus.system, BOLT_DBUS_NAME, path);
++        const device = new BoltDeviceProxy(Gio.DBus.session, BOLT_DBUS_NAME, path);
+         this.emit('device-added', device);
+     }
+ 
+@@ -111,7 +111,7 @@ class Client extends Signals.EventEmitter {
+     async enrollDevice(id, policy) {
+         try {
+             const [path] = await this._proxy.EnrollDeviceAsync(id, policy, AuthCtrl.NONE);
+-            const device = new BoltDeviceProxy(Gio.DBus.system, BOLT_DBUS_NAME, path);
++            const device = new BoltDeviceProxy(Gio.DBus.session, BOLT_DBUS_NAME, path);
+             return device;
+         } catch (error) {
+             Gio.DBusError.strip_remote_error(error);

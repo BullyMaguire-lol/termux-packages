@@ -1,0 +1,12 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -80,7 +80,7 @@
+       <summary>History for the looking glass dialog</summary>
+     </key>
+     <key name="always-show-log-out" type="b">
+-      <default>false</default>
++      <default>true</default>
+       <summary>Always show the “Log Out” action in the system menu</summary>
+       <description>
+         This key overrides the automatic hiding of the “Log out” action in the

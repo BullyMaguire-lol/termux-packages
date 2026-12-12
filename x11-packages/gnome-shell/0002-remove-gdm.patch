@@ -1,0 +1,116 @@
+diff --git a/js/misc/dependencies.js b/js/misc/dependencies.js
+--- a/js/misc/dependencies.js
++++ b/js/misc/dependencies.js
+@@ -9,7 +9,6 @@ import 'gi://Atk?version=1.0';
+ import 'gi://Atspi?version=2.0';
+ import 'gi://Gcr?version=4';
+ import 'gi://Gdk?version=4.0';
+-import 'gi://Gdm?version=1.0';
+ import 'gi://Geoclue?version=2.0';
+ import 'gi://Gio?version=2.0';
+ import 'gi://GioUnix?version=2.0';
+diff --git a/js/misc/systemActions.js b/js/misc/systemActions.js
+--- a/js/misc/systemActions.js
++++ b/js/misc/systemActions.js
+@@ -1,13 +1,10 @@
+ import AccountsService from 'gi://AccountsService';
+-import Clutter from 'gi://Clutter';
+-import Gdm from 'gi://Gdm';
+ import Gio from 'gi://Gio';
+ import GLib from 'gi://GLib';
+ import GObject from 'gi://GObject';
+ 
+ import {logErrorUnlessCancelled} from './errorUtils.js';
+ import * as GnomeSession from './gnomeSession.js';
+-import * as LoginManager from './loginManager.js';
+ import * as Main from '../ui/main.js';
+ import * as Screenshot from '../ui/screenshot.js';
+ 
+@@ -350,9 +347,8 @@ const SystemActions = GObject.registerClass({
+     }
+ 
+     _updateLockScreen() {
+-        const showLock = !Main.sessionMode.isLocked && !Main.sessionMode.isGreeter;
+-        const allowLockScreen = !this._lockdownSettings.get_boolean(DISABLE_LOCK_SCREEN_KEY);
+-        this._actions.get(LOCK_SCREEN_ACTION_ID).available = showLock && allowLockScreen && LoginManager.canLock();
++        // nothing can unlock the screen without gdm
++        this._actions.get(LOCK_SCREEN_ACTION_ID).available = false;
+         this.notify('can-lock-screen');
+     }
+ 
+@@ -426,15 +422,10 @@ const SystemActions = GObject.registerClass({
+     }
+ 
+     _updateSwitchUser() {
+-        const allowSwitch = !this._lockdownSettings.get_boolean(DISABLE_USER_SWITCH_KEY);
+-        const multiUser = this._userManager.can_switch() && this._userManager.has_multiple_users;
+-        const shouldShowInMode = !Main.sessionMode.isLocked && !Main.sessionMode.isGreeter;
+-
+-        const visible = allowSwitch && multiUser && shouldShowInMode;
+-        this._actions.get(SWITCH_USER_ACTION_ID).available = visible;
++        this._actions.get(SWITCH_USER_ACTION_ID).available = false;
+         this.notify('can-switch-user');
+ 
+-        return visible;
++        return false;
+     }
+ 
+     _updateLogout() {
+@@ -442,10 +433,9 @@ const SystemActions = GObject.registerClass({
+         const alwaysShow = global.settings.get_boolean(ALWAYS_SHOW_LOG_OUT_KEY);
+         const {systemAccount, localAccount} = this._user;
+         const multiUser = this._userManager.has_multiple_users;
+-        const multiSession = Gdm.get_session_ids().length > 1;
+         const shouldShowInMode = !Main.sessionMode.isLocked && !Main.sessionMode.isGreeter;
+ 
+-        const visible = allowLogout && (alwaysShow || multiUser || multiSession || systemAccount || !localAccount) && shouldShowInMode;
++        const visible = allowLogout && (alwaysShow || multiUser || systemAccount || !localAccount) && shouldShowInMode;
+         this._actions.get(LOGOUT_ACTION_ID).available = visible;
+         this.notify('can-logout');
+ 
+@@ -470,14 +460,6 @@ const SystemActions = GObject.registerClass({
+     activateSwitchUser() {
+         if (!this._actions.get(SWITCH_USER_ACTION_ID).available)
+             throw new Error('The switch-user action is not available!');
+-
+-        if (Main.screenShield)
+-            Main.screenShield.lock(false);
+-
+-        Clutter.threads_add_repaint_func(Clutter.RepaintFlags.POST_PAINT, () => {
+-            Gdm.goto_login_session_sync(null);
+-            return false;
+-        });
+     }
+ 
+     activateLogout() {
+diff --git a/js/ui/sessionMode.js b/js/ui/sessionMode.js
+--- a/js/ui/sessionMode.js
++++ b/js/ui/sessionMode.js
+@@ -3,9 +3,6 @@ import * as Signals from '../misc/signals.js';
+ 
+ import * as FileUtils from '../misc/fileUtils.js';
+ 
+-import {LoginDialog}  from '../gdm/loginDialog.js';
+-import {UnlockDialog} from '../ui/unlockDialog.js';
+-
+ import * as Config from '../misc/config.js';
+ 
+ const DEFAULT_MODE = 'restrictive';
+@@ -52,7 +49,7 @@ const _modes = {
+         hasNotifications: true,
+         isGreeter: true,
+         isPrimary: true,
+-        unlockDialog: LoginDialog,
++        unlockDialog: null,
+         components: Config.HAVE_NETWORKMANAGER ? ['networkAgent'] : [],
+         panel: {
+             left: [],
+@@ -87,7 +84,7 @@ const _modes = {
+         hasNotifications: true,
+         isLocked: false,
+         isPrimary: true,
+-        unlockDialog: UnlockDialog,
++        unlockDialog: null,
+         components: USER_SESSION_COMPONENTS,
+         panel: {
+             left: ['activities'],

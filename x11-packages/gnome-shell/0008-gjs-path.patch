@@ -1,0 +1,21 @@
+--- a/meson.build
++++ b/meson.build
+@@ -141,7 +141,6 @@
+ mutter_typelibdir = mutter_dep.get_variable('typelibdir')
+ mutter_pkglibdir = mutter_dep.get_variable('pkglibdir')
+ python = find_program('python3')
+-gjs = find_program('gjs')
+ generate_app_list = find_program('build-aux/generate-app-list.py')
+ 
+ cc = meson.get_compiler('c')
+--- a/js/dbusServices/meson.build
++++ b/js/dbusServices/meson.build
+@@ -22,7 +22,7 @@
+ 
+   serviceconf = configuration_data()
+   serviceconf.set('service', service)
+-  serviceconf.set('gjs', gjs.full_path())
++  serviceconf.set('gjs', get_option('prefix') / get_option('bindir') / 'gjs')
+   serviceconf.set('pkgdatadir', pkgdatadir)
+ 
+   configure_file(

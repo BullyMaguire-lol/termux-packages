@@ -1,0 +1,13 @@
+#!@TERMUX_PREFIX@/bin/sh
+# Termux has no display manager, so this sets up what GDM would and starts
+# gnome-session on its own session bus when there is none.
+
+export XDG_CURRENT_DESKTOP=GNOME
+export XDG_SESSION_TYPE=wayland
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-@TERMUX_PREFIX@/tmp/runtime-$(id -u)}"
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+	exec dbus-run-session -- gnome-session "$@"
+fi
+exec gnome-session "$@"

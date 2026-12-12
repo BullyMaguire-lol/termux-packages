@@ -1,0 +1,98 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -128,21 +128,7 @@ else
+   have_pipewire = false
+ endif
+ 
+-libsystemd_dep = dependency('libsystemd', version: systemd_req, required: false)
+-
+-if not libsystemd_dep.found()
+-  libsystemd_dep = dependency('libelogind', required: false)
+-endif
+-
+-if not libsystemd_dep.found()
+-  error('No libsystemd provider found: tried libsystemd and libelogind')
+-endif
+-
+ if get_option('systemd')
+-  if libsystemd_dep.name() == 'libelogind'
+-    error('systemd option conflicts with elogind libsystemd provider')
+-  endif
+-
+   systemd_dep = dependency('systemd', version: systemd_req)
+   systemduserunitdir = systemd_dep.get_variable('systemduserunitdir',
+     pkgconfig_define: ['prefix', prefix])
+diff --git a/src/meson.build b/src/meson.build
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -71,7 +71,6 @@ gnome_shell_deps = [
+   clutter_dep,
+   gi_dep,
+   gcr_dep,
+-  libsystemd_dep,
+   libpipewire_dep,
+   pango_dep,
+ ]
+diff --git a/src/shell-app.c b/src/shell-app.c
+--- a/src/shell-app.c
++++ b/src/shell-app.c
+@@ -8,7 +8,6 @@
+ 
+ #include <glib/gi18n-lib.h>
+ #include <glib/gstdio.h>
+-#include <systemd/sd-journal.h>
+ 
+ #include <meta/display.h>
+ #include <meta/meta-context.h>
+@@ -1428,21 +1427,13 @@ shell_app_launch (ShellApp           *app,
+           G_SPAWN_LEAVE_DESCRIPTORS_OPEN;
+ 
+   /* Optimized spawn path, avoiding a child_setup function */
+-  {
+-    g_autofd int journalfd = -1;
+-
+-    journalfd = sd_journal_stream_fd (shell_app_get_id (app), LOG_INFO, FALSE);
+-
+-    ret = g_desktop_app_info_launch_uris_as_manager_with_fds (app->info, NULL,
+-                                                              context,
+-                                                              flags,
+-                                                              child_context_setup, shell_global,
+-                                                              wait_pid, NULL,
+-                                                              -1,
+-                                                              journalfd,
+-                                                              journalfd,
+-                                                              error);
+-  }
++  ret = g_desktop_app_info_launch_uris_as_manager_with_fds (app->info, NULL,
++                                                            context,
++                                                            flags,
++                                                            child_context_setup, shell_global,
++                                                            wait_pid, NULL,
++                                                            -1, -1, -1,
++                                                            error);
+   g_object_unref (context);
+ 
+   return ret;
+diff --git a/src/shell-util.c b/src/shell-util.c
+--- a/src/shell-util.c
++++ b/src/shell-util.c
+@@ -36,8 +36,6 @@
+ #include <systemd/sd-login.h>
+ #endif /* HAVE_SYSTEMD */
+ 
+-#include <systemd/sd-daemon.h>
+-
+ static void
+ stop_pick (ClutterActor *actor)
+ {
+@@ -796,9 +794,6 @@ shell_util_systemd_unit_exists_finish (GAsyncResult  *res,
+ void
+ shell_util_sd_notify (void)
+ {
+-  /* We only use NOTIFY_SOCKET exactly once; unset it so it doesn't remain in
+-   * our environment. */
+-  sd_notify (1, "READY=1");
+ }
+ 
+ /**

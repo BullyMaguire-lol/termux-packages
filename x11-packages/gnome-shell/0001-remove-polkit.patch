@@ -1,0 +1,168 @@
+diff --git a/config.h.meson b/config.h.meson
+--- a/config.h.meson
++++ b/config.h.meson
+@@ -34,9 +34,6 @@
+ /* Define if fdwalk is available in libc */
+ #mesondefine HAVE_FDWALK
+ 
+-/* Define if polkit defines autocleanup functions */
+-#mesondefine HAVE_POLKIT_AUTOCLEANUP
+-
+ /* Define to 1 if the <elf.h> and <link.h> header file exist. */
+ #mesondefine HAVE_EXE_INTROSPECTION
+ 
+diff --git a/js/misc/dependencies.js b/js/misc/dependencies.js
+--- a/js/misc/dependencies.js
++++ b/js/misc/dependencies.js
+@@ -23,8 +23,6 @@ import 'gi://GUdev?version=1.0';
+ import 'gi://GWeather?version=4.0';
+ import 'gi://IBus?version=1.0';
+ import 'gi://Pango?version=1.0';
+-import 'gi://Polkit?version=1.0';
+-import 'gi://PolkitAgent?version=1.0';
+ import 'gi://Rsvg?version=2.0';
+ import 'gi://Soup?version=3.0';
+ import 'gi://UPowerGlib?version=1.0';
+diff --git a/js/ui/environment.js b/js/ui/environment.js
+--- a/js/ui/environment.js
++++ b/js/ui/environment.js
+@@ -11,7 +11,6 @@ import Gio from 'gi://Gio';
+ import GLib from 'gi://GLib';
+ import GObject from 'gi://GObject';
+ import Meta from 'gi://Meta';
+-import Polkit from 'gi://Polkit';
+ import Shell from 'gi://Shell';
+ import St from 'gi://St';
+ 
+@@ -32,7 +31,6 @@ Gio._promisify(Gio.DBusProxy.prototype, 'init_async');
+ Gio._promisify(Gio.DBusProxy.prototype, 'call_with_unix_fd_list');
+ Gio._promisify(Gio.File.prototype, 'query_info_async');
+ Gio._promisify(Gio.File.prototype, 'read_async');
+-Gio._promisify(Polkit.Permission, 'new');
+ Gio._promisify(Shell.App.prototype, 'activate_action');
+ Gio._promisify(Meta.Backend.prototype, 'set_keymap_async');
+ 
+diff --git a/js/ui/sessionMode.js b/js/ui/sessionMode.js
+--- a/js/ui/sessionMode.js
++++ b/js/ui/sessionMode.js
+@@ -11,7 +11,7 @@ import * as Config from '../misc/config.js';
+ const DEFAULT_MODE = 'restrictive';
+ 
+ const USER_SESSION_COMPONENTS = [
+-    'polkitAgent', 'keyring',
++    'keyring',
+     'autorunManager', 'automountManager',
+ ];
+ 
+@@ -53,9 +53,7 @@ const _modes = {
+         isGreeter: true,
+         isPrimary: true,
+         unlockDialog: LoginDialog,
+-        components: Config.HAVE_NETWORKMANAGER
+-            ? ['networkAgent', 'polkitAgent']
+-            : ['polkitAgent'],
++        components: Config.HAVE_NETWORKMANAGER ? ['networkAgent'] : [],
+         panel: {
+             left: [],
+             center: ['dateMenu'],
+@@ -67,9 +65,7 @@ const _modes = {
+     'unlock-dialog': {
+         isLocked: true,
+         unlockDialog: undefined,
+-        components: Config.HAVE_NETWORKMANAGER
+-            ? ['networkAgent', 'polkitAgent']
+-            : ['polkitAgent'],
++        components: Config.HAVE_NETWORKMANAGER ? ['networkAgent'] : [],
+         panel: {
+             left: [],
+             center: [],
+diff --git a/js/ui/status/thunderbolt.js b/js/ui/status/thunderbolt.js
+--- a/js/ui/status/thunderbolt.js
++++ b/js/ui/status/thunderbolt.js
+@@ -3,7 +3,6 @@
+ import Gio from 'gi://Gio';
+ import GLib from 'gi://GLib';
+ import GObject from 'gi://GObject';
+-import Polkit from 'gi://Polkit';
+ import Shell from 'gi://Shell';
+ import * as Signals from '../../misc/signals.js';
+ 
+@@ -237,15 +236,6 @@ class Indicator extends SystemIndicator {
+         this._sync();
+ 
+         this._perm = null;
+-        this._createPermission();
+-    }
+-
+-    async _createPermission() {
+-        try {
+-            this._perm = await Polkit.Permission.new('org.freedesktop.bolt.enroll', null, null);
+-        } catch (e) {
+-            log(`Failed to get PolKit permission: ${e}`);
+-        }
+     }
+ 
+     _onDestroy() {
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -25,7 +25,6 @@ gio_req = '>= 2.86.0'
+ gjs_req = '>= 1.87.1'
+ gtk_req = '>= 4.0'
+ mutter_req = '>= 51.0'
+-polkit_req = '>= 0.100'
+ schemas_req = '>= 50.alpha'
+ systemd_req = '>= 246'
+ gnome_desktop_req = '>= 40'
+@@ -86,7 +85,6 @@ clutter_dep = dependency(clutter_pc, version: mutter_req)
+ mtk_dep = dependency(mtk_pc, version: mutter_req)
+ cogl_dep = dependency(cogl_pc, version: mutter_req)
+ mutter_dep = dependency(libmutter_pc, version: mutter_req)
+-polkit_dep = dependency('polkit-agent-1', version: polkit_req)
+ schemas_dep = dependency('gsettings-desktop-schemas', version: schemas_req)
+ gnome_desktop_dep = dependency('gnome-desktop-4', version: gnome_desktop_req)
+ pango_dep = dependency('pango', version: pango_req)
+@@ -197,15 +195,6 @@ cdata.set('HAVE_FDWALK',
+           cc.has_function('fdwalk')
+ )
+ 
+-polkit_has_autocleanup = cc.compiles(
+-'''
+-  #define POLKIT_AGENT_I_KNOW_API_IS_SUBJECT_TO_CHANGE
+-  #include <polkitagent/polkitagent.h>
+-  void main(void) { g_autoptr(PolkitAgentListener) agent = NULL; }
+-''',
+-  dependencies: polkit_dep)
+-cdata.set('HAVE_POLKIT_AUTOCLEANUP', polkit_has_autocleanup)
+-
+ buildtype = get_option('buildtype')
+ if buildtype != 'plain'
+   gs_c_args = [
+diff --git a/src/meson.build b/src/meson.build
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -70,7 +70,6 @@ gnome_shell_deps = [
+   mtk_dep,
+   clutter_dep,
+   gi_dep,
+-  polkit_dep,
+   gcr_dep,
+   libsystemd_dep,
+   libpipewire_dep,
+@@ -170,8 +169,6 @@ libshell_sources = [
+   'shell-keyring-prompt.h',
+   'shell-mount-operation.c',
+   'shell-perf-log.c',
+-  'shell-polkit-authentication-agent.c',
+-  'shell-polkit-authentication-agent.h',
+   'shell-screenshot.c',
+   'shell-secure-text-buffer.c',
+   'shell-secure-text-buffer.h',
+@@ -257,7 +254,6 @@ libshell_gir_includes = [
+   'Meta-@0@'.format(mutter_api_version),
+   'Gcr-4',
+   'GioUnix-2.0',
+-  'PolkitAgent-1.0',
+   'GdkPixbuf-2.0'
+ ]
+ 

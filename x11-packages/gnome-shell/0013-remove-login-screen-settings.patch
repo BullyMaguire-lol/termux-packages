@@ -1,0 +1,51 @@
+diff --git a/js/misc/systemActions.js b/js/misc/systemActions.js
+--- a/js/misc/systemActions.js
++++ b/js/misc/systemActions.js
+@@ -9,12 +9,10 @@ import * as Main from '../ui/main.js';
+ import * as Screenshot from '../ui/screenshot.js';
+ 
+ const LOCKDOWN_SCHEMA = 'org.gnome.desktop.lockdown';
+-const LOGIN_SCREEN_SCHEMA = 'org.gnome.login-screen';
+ const SCREENSAVER_SCHEMA = 'org.gnome.desktop.screensaver';
+ const DISABLE_USER_SWITCH_KEY = 'disable-user-switching';
+ const DISABLE_LOCK_SCREEN_KEY = 'disable-lock-screen';
+ const DISABLE_LOG_OUT_KEY = 'disable-log-out';
+-const DISABLE_RESTART_KEY = 'disable-restart-buttons';
+ const RESTART_ENABLED_KEY = 'restart-enabled';
+ const ALWAYS_SHOW_LOG_OUT_KEY = 'always-show-log-out';
+ 
+@@ -150,7 +148,6 @@ const SystemActions = GObject.registerClass({
+             available: true,
+         });
+ 
+-        this._loginScreenSettings = new Gio.Settings({schema_id: LOGIN_SCREEN_SCHEMA});
+         this._lockdownSettings = new Gio.Settings({schema_id: LOCKDOWN_SCHEMA});
+         this._orientationSettings = new Gio.Settings({schema_id: 'org.gnome.settings-daemon.peripherals.touchscreen'});
+         this._screenSaverSettings = new Gio.Settings({schema_id: SCREENSAVER_SCHEMA});
+@@ -339,10 +336,9 @@ const SystemActions = GObject.registerClass({
+     }
+ 
+     _updatePowerOff() {
+-        const disabled = (Main.sessionMode.isLocked &&
+-                        !this._screenSaverSettings.get_boolean(RESTART_ENABLED_KEY)) ||
+-                       (Main.sessionMode.isGreeter &&
+-                        this._loginScreenSettings.get_boolean(DISABLE_RESTART_KEY));
++        // org.gnome.login-screen comes from GDM, and there is no greeter without it
++        const disabled = Main.sessionMode.isLocked &&
++                        !this._screenSaverSettings.get_boolean(RESTART_ENABLED_KEY);
+         this._actions.get(POWER_OFF_ACTION_ID).available = this._canHavePowerOff && !disabled;
+         this.notify('can-power-off');
+ 
+@@ -358,10 +354,8 @@ const SystemActions = GObject.registerClass({
+     }
+ 
+     _updateSuspend() {
+-        const disabled = (Main.sessionMode.isLocked &&
+-                        this._suspendNeedsAuth) ||
+-                       (Main.sessionMode.isGreeter &&
+-                        this._loginScreenSettings.get_boolean(DISABLE_RESTART_KEY));
++        const disabled = Main.sessionMode.isLocked &&
++                        this._suspendNeedsAuth;
+         this._actions.get(SUSPEND_ACTION_ID).available = this._canHaveSuspend && !disabled;
+         this.notify('can-suspend');
+     }
