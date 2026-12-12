@@ -1,0 +1,32 @@
+diff --git a/mtk/mtk/mtk-anonymous-file.c b/mtk/mtk/mtk-anonymous-file.c
+--- a/mtk/mtk/mtk-anonymous-file.c
++++ b/mtk/mtk/mtk-anonymous-file.c
+@@ -25,6 +25,12 @@
+ #include <sys/mman.h>
+ #include <unistd.h>
+ 
++#if defined(__ANDROID__) && __ANDROID_API__ < 30
++#include <linux/memfd.h>
++#include <sys/syscall.h>
++#define memfd_create(name,flags) syscall(SYS_memfd_create,name,flags)
++#endif
++
+ #include "mtk/mtk-anonymous-file.h"
+ 
+ struct _MtkAnonymousFile
+diff --git a/src/backends/meta-stream-source.c b/src/backends/meta-stream-source.c
+--- a/src/backends/meta-stream-source.c
++++ b/src/backends/meta-stream-source.c
+@@ -39,6 +39,12 @@
+ #include <sys/mman.h>
+ #include <sys/sysmacros.h>
+ 
++#if defined(__ANDROID__) && __ANDROID_API__ < 30
++#include <linux/memfd.h>
++#include <sys/syscall.h>
++#define memfd_create(name,flags) syscall(SYS_memfd_create,name,flags)
++#endif
++
+ #include <drm_fourcc.h>
+ 
+ #include "backends/meta-stream.h"

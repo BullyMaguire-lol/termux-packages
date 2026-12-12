@@ -70,6 +70,7 @@
     <member name="COGL_PIXEL_FORMAT_RGBA_FP_32323232_PRE" nick="rgba-fp-32323232-pre" value="156"/>
     <member name="COGL_PIXEL_FORMAT_R_16" nick="r-16" value="14"/>
     <member name="COGL_PIXEL_FORMAT_RG_1616" nick="rg-1616" value="15"/>
+    <member name="COGL_PIXEL_FORMAT_RGBX_16161616" nick="rgbx-16161616" value="10"/>
     <member name="COGL_PIXEL_FORMAT_RGBA_16161616" nick="rgba-16161616" value="26"/>
     <member name="COGL_PIXEL_FORMAT_RGBA_16161616_PRE" nick="rgba-16161616-pre" value="154"/>
     <member name="COGL_PIXEL_FORMAT_DEPTH_16" nick="depth-16" value="265"/>
@@ -107,20 +108,11 @@
   </enum>  <enum name="CoglRendererError" get-type="cogl_renderer_error_get_type">
     <member name="COGL_RENDERER_ERROR_XLIB_DISPLAY_OPEN" nick="xlib-display-open" value="0"/>
     <member name="COGL_RENDERER_ERROR_BAD_CONSTRAINT" nick="bad-constraint" value="1"/>
-  </enum>  <enum name="CoglFilterReturn" get-type="cogl_filter_return_get_type">
-    <member name="COGL_FILTER_CONTINUE" nick="continue" value="0"/>
-    <member name="COGL_FILTER_REMOVE" nick="remove" value="1"/>
   </enum>  <enum name="CoglWinsysFeature" get-type="cogl_winsys_feature_get_type">
-    <member name="COGL_WINSYS_FEATURE_VBLANK_COUNTER" nick="vblank-counter" value="0"/>
-    <member name="COGL_WINSYS_FEATURE_VBLANK_WAIT" nick="vblank-wait" value="1"/>
-    <member name="COGL_WINSYS_FEATURE_TEXTURE_FROM_PIXMAP" nick="texture-from-pixmap" value="2"/>
-    <member name="COGL_WINSYS_FEATURE_SWAP_BUFFERS_EVENT" nick="swap-buffers-event" value="3"/>
-    <member name="COGL_WINSYS_FEATURE_SWAP_REGION" nick="swap-region" value="4"/>
-    <member name="COGL_WINSYS_FEATURE_SWAP_REGION_THROTTLE" nick="swap-region-throttle" value="5"/>
-    <member name="COGL_WINSYS_FEATURE_SWAP_REGION_SYNCHRONIZED" nick="swap-region-synchronized" value="6"/>
-    <member name="COGL_WINSYS_FEATURE_BUFFER_AGE" nick="buffer-age" value="7"/>
-    <member name="COGL_WINSYS_FEATURE_SYNC_AND_COMPLETE_EVENT" nick="sync-and-complete-event" value="8"/>
-    <member name="COGL_WINSYS_FEATURE_N_FEATURES" nick="n-features" value="9"/>
+    <member name="COGL_WINSYS_FEATURE_SWAP_REGION" nick="swap-region" value="0"/>
+    <member name="COGL_WINSYS_FEATURE_BUFFER_AGE" nick="buffer-age" value="1"/>
+    <member name="COGL_WINSYS_FEATURE_SYNC_FD" nick="sync-fd" value="2"/>
+    <member name="COGL_WINSYS_FEATURE_N_FEATURES" nick="n-features" value="3"/>
   </enum>  <enum name="CoglWinding" get-type="cogl_winding_get_type">
     <member name="COGL_WINDING_CLOCKWISE" nick="clockwise" value="0"/>
     <member name="COGL_WINDING_COUNTER_CLOCKWISE" nick="counter-clockwise" value="1"/>
@@ -132,10 +124,7 @@
   <flags name="CoglReadPixelsFlags" get-type="cogl_read_pixels_flags_get_type">
     <member name="COGL_READ_PIXELS_COLOR_BUFFER" nick="color-buffer" value="1"/>
   </flags>
-  <enum name="CoglShaderType" get-type="cogl_shader_type_get_type">
-    <member name="COGL_SHADER_TYPE_VERTEX" nick="vertex" value="0"/>
-    <member name="COGL_SHADER_TYPE_FRAGMENT" nick="fragment" value="1"/>
-  </enum>  <enum name="CoglScanoutError" get-type="cogl_scanout_error_get_type">
+  <enum name="CoglScanoutError" get-type="cogl_scanout_error_get_type">
     <member name="COGL_SCANOUT_ERROR_INHIBITED" nick="inhibited" value="0"/>
   </enum>  <class name="CoglBuffer" get-type="cogl_buffer_get_type" parents="GObject" abstract="1">
     <property name="context" type="CoglContext" flags="234"/>
@@ -144,9 +133,13 @@
     <property name="default-target" type="CoglBufferBindTarget" flags="234" default-value="COGL_BUFFER_BIND_TARGET_PIXEL_PACK"/>
     <property name="update-hint" type="CoglBufferUpdateHint" flags="230" default-value="COGL_BUFFER_UPDATE_HINT_STATIC"/>
   </class>
-  <class name="CoglRenderer" get-type="cogl_renderer_get_type" parents="GObject" final="1">
+  <class name="CoglDriver" get-type="cogl_driver_get_type" parents="GObject" abstract="1">
   </class>
-  <class name="CoglDisplay" get-type="cogl_display_get_type" parents="GObject" final="1">
+  <class name="CoglRenderer" get-type="cogl_renderer_get_type" parents="GObject" abstract="1">
+    <property name="driver" type="CoglDriver" flags="235"/>
+  </class>
+  <class name="CoglDisplay" get-type="cogl_display_get_type" parents="GObject" abstract="1">
+    <property name="renderer" type="CoglRenderer" flags="235"/>
   </class>
   <class name="CoglSnippet" get-type="cogl_snippet_get_type" parents="GObject" final="1">
   </class>
@@ -164,6 +157,7 @@
   </class>
   <class name="CoglTexture" get-type="cogl_texture_get_type" parents="GObject" abstract="1">
     <property name="context" type="CoglContext" flags="234"/>
+    <property name="texture-driver" type="CoglTextureDriver" flags="234"/>
     <property name="width" type="gint" flags="234" default-value="-1"/>
     <property name="height" type="gint" flags="234" default-value="-1"/>
     <property name="loader" type="gpointer" flags="234"/>
@@ -179,7 +173,9 @@
   </class>
   <class name="CoglPrimitive" get-type="cogl_primitive_get_type" parents="GObject" final="1">
   </class>
-  <class name="CoglContext" get-type="cogl_context_get_type" parents="GObject" final="1">
+  <class name="CoglContext" get-type="cogl_context_get_type" parents="GObject" abstract="1">
+    <implements name="GInitable"/>
+    <property name="display" type="CoglDisplay" flags="43"/>
   </class>
   <class name="CoglBitmap" get-type="cogl_bitmap_get_type" parents="GObject" final="1">
   </class>
@@ -191,11 +187,9 @@
   <boxed name="CoglMatrixEntry" get-type="cogl_matrix_entry_get_type"/>
   <class name="CoglOffscreen" get-type="cogl_offscreen_get_type" parents="CoglFramebuffer,GObject" final="1">
   </class>
-  <class name="CoglProgram" get-type="cogl_program_get_type" parents="GObject" final="1">
+  <class name="CoglRendererEGL" get-type="cogl_renderer_egl_get_type" parents="CoglRenderer,GObject">
   </class>
-  <class name="CoglShader" get-type="cogl_shader_get_type" parents="GObject" final="1">
-  </class>
-  <class name="CoglTexture2D" get-type="cogl_texture_2d_get_type" parents="CoglTexture,GObject" final="1">
+  <class name="CoglTexture2D" get-type="cogl_texture_2d_get_type" parents="CoglTexture,GObject" abstract="1">
   </class>
   <class name="CoglTexture2DSliced" get-type="cogl_texture_2d_sliced_get_type" parents="CoglTexture,GObject" final="1">
   </class>
@@ -217,5 +211,14 @@
   </class>
   <interface name="CoglScanoutBuffer" get-type="cogl_scanout_buffer_get_type">
   </interface>
+  <class name="CoglContextEGL" get-type="cogl_context_egl_get_type" parents="CoglContext,GObject">
+    <implements name="GInitable"/>
+  </class>
+  <class name="CoglDriverGL" get-type="cogl_driver_gl_get_type" parents="CoglDriver,GObject">
+  </class>
+  <class name="CoglDisplayEGL" get-type="cogl_display_egl_get_type" parents="CoglDisplay,GObject">
+  </class>
+  <class name="CoglOnscreenEgl" get-type="cogl_onscreen_egl_get_type" parents="CoglOnscreen,CoglFramebuffer,GObject">
+  </class>
   <error-quark function="cogl_scanout_error_quark" domain="cogl-scanout-error-quark"/>
 </dump>

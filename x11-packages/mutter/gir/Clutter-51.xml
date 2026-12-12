@@ -3,15 +3,29 @@
   <boxed name="ClutterActorBox" get-type="clutter_actor_box_get_type"/>
   <boxed name="ClutterPaintVolume" get-type="clutter_paint_volume_get_type"/>
   <boxed name="ClutterMargin" get-type="clutter_margin_get_type"/>
+  <enum name="ClutterYcbcrCoefficients" get-type="clutter_ycbcr_coefficients_get_type">
+    <member name="CLUTTER_YCBCR_COEFFICIENTS_IDENTITY_LIMITED" nick="identity-limited" value="0"/>
+    <member name="CLUTTER_YCBCR_COEFFICIENTS_BT601_FULL" nick="bt601-full" value="1"/>
+    <member name="CLUTTER_YCBCR_COEFFICIENTS_BT601_LIMITED" nick="bt601-limited" value="2"/>
+    <member name="CLUTTER_YCBCR_COEFFICIENTS_BT709_FULL" nick="bt709-full" value="3"/>
+    <member name="CLUTTER_YCBCR_COEFFICIENTS_BT709_LIMITED" nick="bt709-limited" value="4"/>
+    <member name="CLUTTER_YCBCR_COEFFICIENTS_BT2020_FULL" nick="bt2020-full" value="5"/>
+    <member name="CLUTTER_YCBCR_COEFFICIENTS_BT2020_LIMITED" nick="bt2020-limited" value="6"/>
+  </enum>  <flags name="ClutterColorStateTransformFlags" get-type="clutter_color_state_transform_flags_get_type">
+    <member name="CLUTTER_COLOR_STATE_TRANSFORM_OPAQUE" nick="opaque" value="1"/>
+  </flags>
   <enum name="ClutterColorspace" get-type="clutter_colorspace_get_type">
     <member name="CLUTTER_COLORSPACE_SRGB" nick="srgb" value="0"/>
     <member name="CLUTTER_COLORSPACE_BT2020" nick="bt2020" value="1"/>
     <member name="CLUTTER_COLORSPACE_NTSC" nick="ntsc" value="2"/>
+    <member name="CLUTTER_COLORSPACE_PAL" nick="pal" value="3"/>
+    <member name="CLUTTER_COLORSPACE_P3" nick="p3" value="4"/>
   </enum>  <enum name="ClutterTransferFunction" get-type="clutter_transfer_function_get_type">
-    <member name="CLUTTER_TRANSFER_FUNCTION_SRGB" nick="srgb" value="0"/>
-    <member name="CLUTTER_TRANSFER_FUNCTION_PQ" nick="pq" value="1"/>
-    <member name="CLUTTER_TRANSFER_FUNCTION_BT709" nick="bt709" value="2"/>
-    <member name="CLUTTER_TRANSFER_FUNCTION_LINEAR" nick="linear" value="3"/>
+    <member name="CLUTTER_TRANSFER_FUNCTION_SRGB_PIECEWISE" nick="srgb-piecewise" value="0"/>
+    <member name="CLUTTER_TRANSFER_FUNCTION_GAMMA22" nick="gamma22" value="1"/>
+    <member name="CLUTTER_TRANSFER_FUNCTION_PQ" nick="pq" value="2"/>
+    <member name="CLUTTER_TRANSFER_FUNCTION_BT1886" nick="bt1886" value="3"/>
+    <member name="CLUTTER_TRANSFER_FUNCTION_LINEAR" nick="linear" value="4"/>
   </enum>  <enum name="ClutterColorimetryType" get-type="clutter_colorimetry_type_get_type">
     <member name="CLUTTER_COLORIMETRY_TYPE_COLORSPACE" nick="colorspace" value="0"/>
     <member name="CLUTTER_COLORIMETRY_TYPE_PRIMARIES" nick="primaries" value="1"/>
@@ -21,6 +35,24 @@
   </enum>  <enum name="ClutterLuminanceType" get-type="clutter_luminance_type_get_type">
     <member name="CLUTTER_LUMINANCE_TYPE_DERIVED" nick="derived" value="0"/>
     <member name="CLUTTER_LUMINANCE_TYPE_EXPLICIT" nick="explicit" value="1"/>
+  </enum>  <enum name="ClutterCicpPrimaries" get-type="clutter_cicp_primaries_get_type">
+    <member name="CLUTTER_CICP_PRIMARIES_SRGB" nick="srgb" value="1"/>
+    <member name="CLUTTER_CICP_PRIMARIES_PAL" nick="pal" value="5"/>
+    <member name="CLUTTER_CICP_PRIMARIES_NTSC" nick="ntsc" value="6"/>
+    <member name="CLUTTER_CICP_PRIMARIES_NTSC_2" nick="ntsc-2" value="7"/>
+    <member name="CLUTTER_CICP_PRIMARIES_BT2020" nick="bt2020" value="9"/>
+    <member name="CLUTTER_CICP_PRIMARIES_P3" nick="p3" value="12"/>
+  </enum>  <enum name="ClutterCicpTransfer" get-type="clutter_cicp_transfer_get_type">
+    <member name="CLUTTER_CICP_TRANSFER_BT709" nick="bt709" value="1"/>
+    <member name="CLUTTER_CICP_TRANSFER_GAMMA22" nick="gamma22" value="4"/>
+    <member name="CLUTTER_CICP_TRANSFER_GAMMA28" nick="gamma28" value="5"/>
+    <member name="CLUTTER_CICP_TRANSFER_BT601" nick="bt601" value="6"/>
+    <member name="CLUTTER_CICP_TRANSFER_LINEAR" nick="linear" value="8"/>
+    <member name="CLUTTER_CICP_TRANSFER_SRGB" nick="srgb" value="13"/>
+    <member name="CLUTTER_CICP_TRANSFER_BT2020" nick="bt2020" value="14"/>
+    <member name="CLUTTER_CICP_TRANSFER_BT2020_2" nick="bt2020-2" value="15"/>
+    <member name="CLUTTER_CICP_TRANSFER_PQ" nick="pq" value="16"/>
+    <member name="CLUTTER_CICP_TRANSFER_HLG" nick="hlg" value="18"/>
   </enum>  <enum name="ClutterRotateAxis" get-type="clutter_rotate_axis_get_type">
     <member name="CLUTTER_X_AXIS" nick="x-axis" value="0"/>
     <member name="CLUTTER_Y_AXIS" nick="y-axis" value="1"/>
@@ -154,11 +186,7 @@
     <member name="CLUTTER_EFFECT_PAINT_ACTOR_DIRTY" nick="actor-dirty" value="1"/>
     <member name="CLUTTER_EFFECT_PAINT_BYPASS_EFFECT" nick="bypass-effect" value="2"/>
   </flags>
-  <enum name="ClutterLongPressState" get-type="clutter_long_press_state_get_type">
-    <member name="CLUTTER_LONG_PRESS_QUERY" nick="query" value="0"/>
-    <member name="CLUTTER_LONG_PRESS_ACTIVATE" nick="activate" value="1"/>
-    <member name="CLUTTER_LONG_PRESS_CANCEL" nick="cancel" value="2"/>
-  </enum>  <flags name="ClutterEventFlags" get-type="clutter_event_flags_get_type">
+  <flags name="ClutterEventFlags" get-type="clutter_event_flags_get_type">
     <member name="CLUTTER_EVENT_NONE" nick="none" value="0"/>
     <member name="CLUTTER_EVENT_FLAG_SYNTHETIC" nick="flag-synthetic" value="1"/>
     <member name="CLUTTER_EVENT_FLAG_INPUT_METHOD" nick="flag-input-method" value="2"/>
@@ -191,12 +219,14 @@
     <member name="CLUTTER_PAD_BUTTON_RELEASE" nick="pad-button-release" value="19"/>
     <member name="CLUTTER_PAD_STRIP" nick="pad-strip" value="20"/>
     <member name="CLUTTER_PAD_RING" nick="pad-ring" value="21"/>
-    <member name="CLUTTER_DEVICE_ADDED" nick="device-added" value="22"/>
-    <member name="CLUTTER_DEVICE_REMOVED" nick="device-removed" value="23"/>
-    <member name="CLUTTER_IM_COMMIT" nick="im-commit" value="24"/>
-    <member name="CLUTTER_IM_DELETE" nick="im-delete" value="25"/>
-    <member name="CLUTTER_IM_PREEDIT" nick="im-preedit" value="26"/>
-    <member name="CLUTTER_EVENT_LAST" nick="event-last" value="27"/>
+    <member name="CLUTTER_PAD_DIAL" nick="pad-dial" value="22"/>
+    <member name="CLUTTER_DEVICE_ADDED" nick="device-added" value="23"/>
+    <member name="CLUTTER_DEVICE_REMOVED" nick="device-removed" value="24"/>
+    <member name="CLUTTER_IM_COMMIT" nick="im-commit" value="25"/>
+    <member name="CLUTTER_IM_DELETE" nick="im-delete" value="26"/>
+    <member name="CLUTTER_IM_PREEDIT" nick="im-preedit" value="27"/>
+    <member name="CLUTTER_KEY_STATE" nick="key-state" value="28"/>
+    <member name="CLUTTER_EVENT_LAST" nick="event-last" value="29"/>
   </enum>  <enum name="ClutterScrollDirection" get-type="clutter_scroll_direction_get_type">
     <member name="CLUTTER_SCROLL_UP" nick="up" value="0"/>
     <member name="CLUTTER_SCROLL_DOWN" nick="down" value="1"/>
@@ -227,10 +257,6 @@
     <member name="CLUTTER_CURSOR_DEVICE" nick="cursor-device" value="9"/>
     <member name="CLUTTER_PAD_DEVICE" nick="pad-device" value="10"/>
     <member name="CLUTTER_N_DEVICE_TYPES" nick="n-device-types" value="11"/>
-  </enum>  <enum name="ClutterInputMode" get-type="clutter_input_mode_get_type">
-    <member name="CLUTTER_INPUT_MODE_LOGICAL" nick="logical" value="0"/>
-    <member name="CLUTTER_INPUT_MODE_PHYSICAL" nick="physical" value="1"/>
-    <member name="CLUTTER_INPUT_MODE_FLOATING" nick="floating" value="2"/>
   </enum>  <enum name="ClutterInputAxis" get-type="clutter_input_axis_get_type">
     <member name="CLUTTER_INPUT_AXIS_IGNORE" nick="ignore" value="0"/>
     <member name="CLUTTER_INPUT_AXIS_X" nick="x" value="1"/>
@@ -264,17 +290,10 @@
     <member name="CLUTTER_PICK_NONE" nick="none" value="0"/>
     <member name="CLUTTER_PICK_REACTIVE" nick="reactive" value="1"/>
     <member name="CLUTTER_PICK_ALL" nick="all" value="2"/>
-  </enum>  <flags name="ClutterSwipeDirection" get-type="clutter_swipe_direction_get_type">
-    <member name="CLUTTER_SWIPE_DIRECTION_UP" nick="up" value="1"/>
-    <member name="CLUTTER_SWIPE_DIRECTION_DOWN" nick="down" value="2"/>
-    <member name="CLUTTER_SWIPE_DIRECTION_LEFT" nick="left" value="4"/>
-    <member name="CLUTTER_SWIPE_DIRECTION_RIGHT" nick="right" value="8"/>
-  </flags>
-  <enum name="ClutterPanAxis" get-type="clutter_pan_axis_get_type">
-    <member name="CLUTTER_PAN_AXIS_NONE" nick="axis-none" value="0"/>
-    <member name="CLUTTER_PAN_X_AXIS" nick="x-axis" value="1"/>
-    <member name="CLUTTER_PAN_Y_AXIS" nick="y-axis" value="2"/>
-    <member name="CLUTTER_PAN_AXIS_AUTO" nick="axis-auto" value="3"/>
+  </enum>  <enum name="ClutterPanAxis" get-type="clutter_pan_axis_get_type">
+    <member name="CLUTTER_PAN_AXIS_BOTH" nick="both" value="0"/>
+    <member name="CLUTTER_PAN_AXIS_X" nick="x" value="1"/>
+    <member name="CLUTTER_PAN_AXIS_Y" nick="y" value="2"/>
   </enum>  <enum name="ClutterTimelineDirection" get-type="clutter_timeline_direction_get_type">
     <member name="CLUTTER_TIMELINE_FORWARD" nick="forward" value="0"/>
     <member name="CLUTTER_TIMELINE_BACKWARD" nick="backward" value="1"/>
@@ -324,10 +343,6 @@
   </enum>  <enum name="ClutterStepMode" get-type="clutter_step_mode_get_type">
     <member name="CLUTTER_STEP_MODE_START" nick="start" value="0"/>
     <member name="CLUTTER_STEP_MODE_END" nick="end" value="1"/>
-  </enum>  <enum name="ClutterGestureTriggerEdge" get-type="clutter_gesture_trigger_edge_get_type">
-    <member name="CLUTTER_GESTURE_TRIGGER_EDGE_NONE" nick="none" value="0"/>
-    <member name="CLUTTER_GESTURE_TRIGGER_EDGE_AFTER" nick="after" value="1"/>
-    <member name="CLUTTER_GESTURE_TRIGGER_EDGE_BEFORE" nick="before" value="2"/>
   </enum>  <enum name="ClutterTouchpadGesturePhase" get-type="clutter_touchpad_gesture_phase_get_type">
     <member name="CLUTTER_TOUCHPAD_GESTURE_PHASE_BEGIN" nick="begin" value="0"/>
     <member name="CLUTTER_TOUCHPAD_GESTURE_PHASE_UPDATE" nick="update" value="1"/>
@@ -338,7 +353,11 @@
     <member name="CLUTTER_SCROLL_SOURCE_WHEEL" nick="wheel" value="1"/>
     <member name="CLUTTER_SCROLL_SOURCE_FINGER" nick="finger" value="2"/>
     <member name="CLUTTER_SCROLL_SOURCE_CONTINUOUS" nick="continuous" value="3"/>
-  </enum>  <flags name="ClutterScrollFinishFlags" get-type="clutter_scroll_finish_flags_get_type">
+  </enum>  <flags name="ClutterScrollFlags" get-type="clutter_scroll_flags_get_type">
+    <member name="CLUTTER_SCROLL_NONE" nick="none" value="0"/>
+    <member name="CLUTTER_SCROLL_INVERTED" nick="inverted" value="1"/>
+  </flags>
+  <flags name="ClutterScrollFinishFlags" get-type="clutter_scroll_finish_flags_get_type">
     <member name="CLUTTER_SCROLL_FINISHED_NONE" nick="none" value="0"/>
     <member name="CLUTTER_SCROLL_FINISHED_HORIZONTAL" nick="horizontal" value="1"/>
     <member name="CLUTTER_SCROLL_FINISHED_VERTICAL" nick="vertical" value="2"/>
@@ -359,6 +378,7 @@
     <member name="CLUTTER_PAD_FEATURE_BUTTON" nick="button" value="0"/>
     <member name="CLUTTER_PAD_FEATURE_RING" nick="ring" value="1"/>
     <member name="CLUTTER_PAD_FEATURE_STRIP" nick="strip" value="2"/>
+    <member name="CLUTTER_PAD_FEATURE_DIAL" nick="dial" value="3"/>
   </enum>  <flags name="ClutterInputContentHintFlags" get-type="clutter_input_content_hint_flags_get_type">
     <member name="CLUTTER_INPUT_CONTENT_HINT_COMPLETION" nick="completion" value="1"/>
     <member name="CLUTTER_INPUT_CONTENT_HINT_SPELLCHECK" nick="spellcheck" value="2"/>
@@ -370,6 +390,8 @@
     <member name="CLUTTER_INPUT_CONTENT_HINT_SENSITIVE_DATA" nick="sensitive-data" value="128"/>
     <member name="CLUTTER_INPUT_CONTENT_HINT_LATIN" nick="latin" value="256"/>
     <member name="CLUTTER_INPUT_CONTENT_HINT_MULTILINE" nick="multiline" value="512"/>
+    <member name="CLUTTER_INPUT_CONTENT_HINT_INHIBIT_OSK" nick="inhibit-osk" value="1024"/>
+    <member name="CLUTTER_INPUT_CONTENT_HINT_NO_EMOJI" nick="no-emoji" value="2048"/>
   </flags>
   <enum name="ClutterInputContentPurpose" get-type="clutter_input_content_purpose_get_type">
     <member name="CLUTTER_INPUT_CONTENT_PURPOSE_NORMAL" nick="normal" value="0"/>
@@ -385,35 +407,102 @@
     <member name="CLUTTER_INPUT_CONTENT_PURPOSE_TIME" nick="time" value="10"/>
     <member name="CLUTTER_INPUT_CONTENT_PURPOSE_DATETIME" nick="datetime" value="11"/>
     <member name="CLUTTER_INPUT_CONTENT_PURPOSE_TERMINAL" nick="terminal" value="12"/>
-  </enum>  <enum name="ClutterInputPanelState" get-type="clutter_input_panel_state_get_type">
+  </enum>  <enum name="ClutterInputAction" get-type="clutter_input_action_get_type">
+    <member name="CLUTTER_INPUT_ACTION_SUBMIT" nick="submit" value="0"/>
+    <member name="CLUTTER_INPUT_ACTION_LAST" nick="last" value="1"/>
+  </enum>  <flags name="ClutterInputActionFlags" get-type="clutter_input_action_flags_get_type">
+    <member name="CLUTTER_INPUT_ACTION_FLAG_NONE" nick="none" value="0"/>
+    <member name="CLUTTER_INPUT_ACTION_FLAG_SUBMIT" nick="submit" value="1"/>
+    <member name="CLUTTER_INPUT_ACTION_FLAG_ALL" nick="all" value="1"/>
+  </flags>
+  <enum name="ClutterInputPanelState" get-type="clutter_input_panel_state_get_type">
     <member name="CLUTTER_INPUT_PANEL_STATE_OFF" nick="off" value="0"/>
     <member name="CLUTTER_INPUT_PANEL_STATE_ON" nick="on" value="1"/>
     <member name="CLUTTER_INPUT_PANEL_STATE_TOGGLE" nick="toggle" value="2"/>
   </enum>  <enum name="ClutterPreeditResetMode" get-type="clutter_preedit_reset_mode_get_type">
     <member name="CLUTTER_PREEDIT_RESET_CLEAR" nick="clear" value="0"/>
     <member name="CLUTTER_PREEDIT_RESET_COMMIT" nick="commit" value="1"/>
+  </enum>  <enum name="ClutterPreeditStyleHint" get-type="clutter_preedit_style_hint_get_type">
+    <member name="CLUTTER_PREEDIT_STYLE_NONE" nick="none" value="0"/>
+    <member name="CLUTTER_PREEDIT_STYLE_WHOLE" nick="whole" value="1"/>
+    <member name="CLUTTER_PREEDIT_STYLE_SELECTION" nick="selection" value="2"/>
+    <member name="CLUTTER_PREEDIT_STYLE_PREDICTION" nick="prediction" value="3"/>
+    <member name="CLUTTER_PREEDIT_STYLE_PREFIX" nick="prefix" value="4"/>
+    <member name="CLUTTER_PREEDIT_STYLE_SUFFIX" nick="suffix" value="5"/>
+    <member name="CLUTTER_PREEDIT_STYLE_SPELLING_ERROR" nick="spelling-error" value="6"/>
+    <member name="CLUTTER_PREEDIT_STYLE_COMPOSE_ERROR" nick="compose-error" value="7"/>
   </enum>  <enum name="ClutterEventPhase" get-type="clutter_event_phase_get_type">
     <member name="CLUTTER_PHASE_CAPTURE" nick="capture" value="0"/>
-    <member name="CLUTTER_PHASE_BUBBLE" nick="bubble" value="1"/>
-  </enum>  <flags name="ClutterGrabState" get-type="clutter_grab_state_get_type">
-    <member name="CLUTTER_GRAB_STATE_NONE" nick="none" value="0"/>
-    <member name="CLUTTER_GRAB_STATE_POINTER" nick="pointer" value="1"/>
-    <member name="CLUTTER_GRAB_STATE_KEYBOARD" nick="keyboard" value="2"/>
-    <member name="CLUTTER_GRAB_STATE_ALL" nick="all" value="3"/>
-  </flags>
-  <enum name="ClutterGestureState" get-type="clutter_gesture_state_get_type">
+    <member name="CLUTTER_PHASE_TARGET" nick="target" value="1"/>
+    <member name="CLUTTER_PHASE_BUBBLE" nick="bubble" value="2"/>
+  </enum>  <enum name="ClutterGestureState" get-type="clutter_gesture_state_get_type">
     <member name="CLUTTER_GESTURE_STATE_WAITING" nick="waiting" value="0"/>
     <member name="CLUTTER_GESTURE_STATE_POSSIBLE" nick="possible" value="1"/>
     <member name="CLUTTER_GESTURE_STATE_RECOGNIZING" nick="recognizing" value="2"/>
     <member name="CLUTTER_GESTURE_STATE_COMPLETED" nick="completed" value="3"/>
     <member name="CLUTTER_GESTURE_STATE_CANCELLED" nick="cancelled" value="4"/>
     <member name="CLUTTER_N_GESTURE_STATES" nick="clutter-n-gesture-states" value="5"/>
-  </enum>  <enum name="ClutterFrameResult" get-type="clutter_frame_result_get_type">
+  </enum>  <enum name="ClutterSpriteRole" get-type="clutter_sprite_role_get_type">
+    <member name="CLUTTER_SPRITE_ROLE_POINTER" nick="pointer" value="0"/>
+    <member name="CLUTTER_SPRITE_ROLE_TABLET" nick="tablet" value="1"/>
+    <member name="CLUTTER_SPRITE_ROLE_TOUCHPOINT" nick="touchpoint" value="2"/>
+  </enum>  <enum name="ClutterCursorType" get-type="clutter_cursor_type_get_type">
+    <member name="CLUTTER_CURSOR_INHERIT" nick="inherit" value="0"/>
+    <member name="CLUTTER_CURSOR_NONE" nick="none" value="1"/>
+    <member name="CLUTTER_CURSOR_DEFAULT" nick="default" value="2"/>
+    <member name="CLUTTER_CURSOR_CONTEXT_MENU" nick="context-menu" value="3"/>
+    <member name="CLUTTER_CURSOR_HELP" nick="help" value="4"/>
+    <member name="CLUTTER_CURSOR_POINTER" nick="pointer" value="5"/>
+    <member name="CLUTTER_CURSOR_PROGRESS" nick="progress" value="6"/>
+    <member name="CLUTTER_CURSOR_WAIT" nick="wait" value="7"/>
+    <member name="CLUTTER_CURSOR_CELL" nick="cell" value="8"/>
+    <member name="CLUTTER_CURSOR_CROSSHAIR" nick="crosshair" value="9"/>
+    <member name="CLUTTER_CURSOR_TEXT" nick="text" value="10"/>
+    <member name="CLUTTER_CURSOR_VERTICAL_TEXT" nick="vertical-text" value="11"/>
+    <member name="CLUTTER_CURSOR_ALIAS" nick="alias" value="12"/>
+    <member name="CLUTTER_CURSOR_COPY" nick="copy" value="13"/>
+    <member name="CLUTTER_CURSOR_MOVE" nick="move" value="14"/>
+    <member name="CLUTTER_CURSOR_NO_DROP" nick="no-drop" value="15"/>
+    <member name="CLUTTER_CURSOR_NOT_ALLOWED" nick="not-allowed" value="16"/>
+    <member name="CLUTTER_CURSOR_GRAB" nick="grab" value="17"/>
+    <member name="CLUTTER_CURSOR_GRABBING" nick="grabbing" value="18"/>
+    <member name="CLUTTER_CURSOR_E_RESIZE" nick="e-resize" value="19"/>
+    <member name="CLUTTER_CURSOR_N_RESIZE" nick="n-resize" value="20"/>
+    <member name="CLUTTER_CURSOR_NE_RESIZE" nick="ne-resize" value="21"/>
+    <member name="CLUTTER_CURSOR_NW_RESIZE" nick="nw-resize" value="22"/>
+    <member name="CLUTTER_CURSOR_S_RESIZE" nick="s-resize" value="23"/>
+    <member name="CLUTTER_CURSOR_SE_RESIZE" nick="se-resize" value="24"/>
+    <member name="CLUTTER_CURSOR_SW_RESIZE" nick="sw-resize" value="25"/>
+    <member name="CLUTTER_CURSOR_W_RESIZE" nick="w-resize" value="26"/>
+    <member name="CLUTTER_CURSOR_EW_RESIZE" nick="ew-resize" value="27"/>
+    <member name="CLUTTER_CURSOR_NS_RESIZE" nick="ns-resize" value="28"/>
+    <member name="CLUTTER_CURSOR_NESW_RESIZE" nick="nesw-resize" value="29"/>
+    <member name="CLUTTER_CURSOR_NWSE_RESIZE" nick="nwse-resize" value="30"/>
+    <member name="CLUTTER_CURSOR_COL_RESIZE" nick="col-resize" value="31"/>
+    <member name="CLUTTER_CURSOR_ROW_RESIZE" nick="row-resize" value="32"/>
+    <member name="CLUTTER_CURSOR_ALL_SCROLL" nick="all-scroll" value="33"/>
+    <member name="CLUTTER_CURSOR_ZOOM_IN" nick="zoom-in" value="34"/>
+    <member name="CLUTTER_CURSOR_ZOOM_OUT" nick="zoom-out" value="35"/>
+    <member name="CLUTTER_CURSOR_DND_ASK" nick="dnd-ask" value="36"/>
+    <member name="CLUTTER_CURSOR_ALL_RESIZE" nick="all-resize" value="37"/>
+  </enum>  <flags name="ClutterScrollControllerFlags" get-type="clutter_scroll_controller_flags_get_type">
+    <member name="CLUTTER_SCROLL_CONTROLLER_FLAG_NONE" nick="none" value="0"/>
+    <member name="CLUTTER_SCROLL_CONTROLLER_FLAG_SCROLL_VERTICAL" nick="scroll-vertical" value="1"/>
+    <member name="CLUTTER_SCROLL_CONTROLLER_FLAG_SCROLL_HORIZONTAL" nick="scroll-horizontal" value="2"/>
+    <member name="CLUTTER_SCROLL_CONTROLLER_FLAG_DISCRETE" nick="discrete" value="4"/>
+    <member name="CLUTTER_SCROLL_CONTROLLER_FLAG_PHYSICAL_DIRECTION" nick="physical-direction" value="8"/>
+  </flags>
+  <enum name="ClutterFrameResult" get-type="clutter_frame_result_get_type">
     <member name="CLUTTER_FRAME_RESULT_PENDING_PRESENTED" nick="pending-presented" value="0"/>
     <member name="CLUTTER_FRAME_RESULT_IDLE" nick="idle" value="1"/>
+    <member name="CLUTTER_FRAME_RESULT_IGNORED" nick="ignored" value="2"/>
   </enum>  <enum name="ClutterFrameClockMode" get-type="clutter_frame_clock_mode_get_type">
     <member name="CLUTTER_FRAME_CLOCK_MODE_FIXED" nick="fixed" value="0"/>
     <member name="CLUTTER_FRAME_CLOCK_MODE_VARIABLE" nick="variable" value="1"/>
+    <member name="CLUTTER_FRAME_CLOCK_MODE_PASSIVE" nick="passive" value="2"/>
+  </enum>  <enum name="ClutterFrameClockPowerState" get-type="clutter_frame_clock_power_state_get_type">
+    <member name="CLUTTER_FRAME_CLOCK_POWER_STATE_OFF" nick="off" value="0"/>
+    <member name="CLUTTER_FRAME_CLOCK_POWER_STATE_ON" nick="on" value="1"/>
   </enum>  <flags name="ClutterDebugFlag" get-type="clutter_debug_flag_get_type">
     <member name="CLUTTER_DEBUG_MISC" nick="misc" value="1"/>
     <member name="CLUTTER_DEBUG_ACTOR" nick="actor" value="2"/>
@@ -456,7 +545,8 @@
     <member name="CLUTTER_DEBUG_DISABLE_TRIPLE_BUFFERING" nick="disable-triple-buffering" value="2048"/>
   </flags>
   <enum name="ClutterPipelineCapability" get-type="clutter_pipeline_capability_get_type">
-    <member name="CLUTTER_PIPELINE_CAPABILITY_COLOR_STATE" nick="state" value="0"/>
+    <member name="CLUTTER_PIPELINE_CAPABILITY_COLOR_STATE" nick="color-state" value="0"/>
+    <member name="CLUTTER_PIPELINE_CAPABILITY_SHADER_EFFECT" nick="shader-effect" value="1"/>
   </enum>  <flags name="ClutterPaintFlag" get-type="clutter_paint_flag_get_type">
     <member name="CLUTTER_PAINT_FLAG_NONE" nick="none" value="0"/>
     <member name="CLUTTER_PAINT_FLAG_NO_CURSORS" nick="no-cursors" value="1"/>
@@ -491,6 +581,12 @@
   </class>
   <class name="ClutterAction" get-type="clutter_action_get_type" parents="ClutterActorMeta,GInitiallyUnowned,GObject" abstract="1">
   </class>
+  <class name="ClutterCursor" get-type="clutter_cursor_get_type" parents="GObject" abstract="1">
+    <property name="color-state" type="ClutterColorState" flags="234"/>
+    <property name="cursor-type" type="ClutterCursorType" flags="234" default-value="CLUTTER_CURSOR_INHERIT"/>
+    <signal name="image-changed" return="void" when="last">
+    </signal>
+  </class>
   <class name="ClutterKeymap" get-type="clutter_keymap_get_type" parents="GObject" abstract="1">
     <property name="caps-lock-state" type="gboolean" flags="225" default-value="FALSE"/>
     <property name="num-lock-state" type="gboolean" flags="225" default-value="FALSE"/>
@@ -519,16 +615,14 @@
       <param type="ClutterPointerA11yDwellClickType"/>
     </signal>
     <signal name="ptr-a11y-timeout-started" return="void" when="last">
-      <param type="ClutterInputDevice"/>
       <param type="ClutterPointerA11yTimeoutType"/>
       <param type="guint"/>
     </signal>
     <signal name="ptr-a11y-timeout-stopped" return="void" when="last">
-      <param type="ClutterInputDevice"/>
       <param type="ClutterPointerA11yTimeoutType"/>
       <param type="gboolean"/>
     </signal>
-    <signal name="is-unfocus-inhibited-changed" return="void" when="last">
+    <signal name="is-unfocus-inhibited-changed" return="void" when="first">
     </signal>
   </class>
   <class name="ClutterBackend" get-type="clutter_backend_get_type" parents="GObject" abstract="1">
@@ -545,18 +639,23 @@
     <property name="device-type" type="ClutterInputDeviceType" flags="235" default-value="CLUTTER_POINTER_DEVICE"/>
     <property name="capabilities" type="ClutterInputCapabilities" flags="235" default-value="CLUTTER_INPUT_CAPABILITY_NONE"/>
     <property name="seat" type="ClutterSeat" flags="235"/>
-    <property name="device-mode" type="ClutterInputMode" flags="235" default-value="CLUTTER_INPUT_MODE_FLOATING"/>
-    <property name="has-cursor" type="gboolean" flags="235" default-value="FALSE"/>
-    <property name="vendor-id" type="gchararray" flags="235" default-value="NULL"/>
-    <property name="product-id" type="gchararray" flags="235" default-value="NULL"/>
+    <property name="vendor-id" type="guint" flags="43" default-value="0"/>
+    <property name="product-id" type="guint" flags="43" default-value="0"/>
+    <property name="bus-type" type="guint" flags="43" default-value="0"/>
     <property name="n-strips" type="gint" flags="235" default-value="0"/>
     <property name="n-rings" type="gint" flags="235" default-value="0"/>
+    <property name="n-dials" type="gint" flags="235" default-value="0"/>
     <property name="n-mode-groups" type="gint" flags="235" default-value="0"/>
     <property name="n-buttons" type="gint" flags="235" default-value="0"/>
     <property name="device-node" type="gchararray" flags="235" default-value="NULL"/>
   </class>
   <boxed name="ClutterEvent" get-type="clutter_event_get_type"/>
   <boxed name="ClutterEventSequence" get-type="clutter_event_sequence_get_type"/>
+  <class name="ClutterBindingPool" get-type="clutter_binding_pool_get_type" parents="GObject" final="1">
+    <property name="name" type="gchararray" flags="235" default-value="NULL"/>
+  </class>
+  <class name="ClutterFrameClockDriver" get-type="clutter_frame_clock_driver_get_type" parents="GObject" abstract="1">
+  </class>
   <class name="ClutterFrameClock" get-type="clutter_frame_clock_get_type" parents="GObject">
     <signal name="destroy" return="void" when="last">
     </signal>
@@ -653,8 +752,9 @@
     <property name="magnification-filter" type="ClutterScalingFilter" flags="1073742051" default-value="CLUTTER_SCALING_FILTER_LINEAR"/>
     <property name="content-repeat" type="ClutterContentRepeat" flags="1073742051" default-value="CLUTTER_REPEAT_NONE"/>
     <property name="color-state" type="ClutterColorState" flags="1073742055"/>
-    <property name="accessible-role" type="AtkRole" flags="1073741831" default-value="ATK_ROLE_INVALID"/>
-    <property name="accessible-name" type="gchararray" flags="1073741831" default-value="NULL"/>
+    <property name="cursor-type" type="ClutterCursorType" flags="1073742051" default-value="CLUTTER_CURSOR_INHERIT"/>
+    <property name="accessible-role" type="AtkRole" flags="1073741863" default-value="ATK_ROLE_INVALID"/>
+    <property name="accessible-name" type="gchararray" flags="1073741863" default-value="NULL"/>
     <signal name="destroy" return="void" when="cleanup" no-recurse="1" no-hooks="1">
     </signal>
     <signal name="show" return="void" when="first">
@@ -713,12 +813,18 @@
       <param type="gchararray"/>
       <param type="gboolean"/>
     </signal>
+    <signal name="transition-removed" return="void" when="last" no-recurse="1" no-hooks="1">
+      <param type="ClutterTransition"/>
+      <param type="gboolean"/>
+    </signal>
     <signal name="touch-event" return="gboolean" when="last">
       <param type="ClutterEvent"/>
     </signal>
     <signal name="stage-views-changed" return="void" when="last">
     </signal>
     <signal name="resource-scale-changed" return="void" when="last">
+    </signal>
+    <signal name="real-resource-scale-changed" return="void" when="last">
     </signal>
     <signal name="child-added" return="void" when="first">
       <param type="ClutterActor"/>
@@ -748,9 +854,6 @@
     <property name="coordinate" type="ClutterBindCoordinate" flags="231" default-value="CLUTTER_BIND_X"/>
     <property name="offset" type="gfloat" flags="231" default-value="0.000000"/>
   </class>
-  <class name="ClutterBindingPool" get-type="clutter_binding_pool_get_type" parents="GObject" final="1">
-    <property name="name" type="gchararray" flags="235" default-value="NULL"/>
-  </class>
   <class name="ClutterLayoutManager" get-type="clutter_layout_manager_get_type" parents="GInitiallyUnowned,GObject" abstract="1">
     <signal name="layout-changed" return="void" when="last">
     </signal>
@@ -772,31 +875,75 @@
     <property name="brightness" type="CoglColor" flags="227" default-value="#7f7f7fff"/>
     <property name="contrast" type="CoglColor" flags="227" default-value="#7f7f7fff"/>
   </class>
-  <class name="ClutterClickAction" get-type="clutter_click_action_get_type" parents="ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <property name="held" type="gboolean" flags="225" default-value="FALSE"/>
-    <property name="pressed" type="gboolean" flags="225" default-value="FALSE"/>
-    <property name="long-press-threshold" type="gint" flags="227" default-value="-1"/>
-    <property name="long-press-duration" type="gint" flags="227" default-value="-1"/>
-    <signal name="clicked" return="void" when="last">
-      <param type="ClutterActor"/>
+  <class name="ClutterGesture" get-type="clutter_gesture_get_type" parents="ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject" abstract="1">
+    <property name="state" type="ClutterGestureState" flags="1073742049" default-value="CLUTTER_GESTURE_STATE_WAITING"/>
+    <signal name="should-handle-sequence" return="gboolean" when="first">
+      <param type="ClutterEvent"/>
     </signal>
-    <signal name="long-press" return="gboolean" when="last">
-      <param type="ClutterActor"/>
-      <param type="ClutterLongPressState"/>
+    <signal name="may-recognize" return="gboolean" when="last">
     </signal>
+    <signal name="recognize" return="void" when="last">
+    </signal>
+    <signal name="end" return="void" when="last">
+    </signal>
+    <signal name="cancel" return="void" when="last">
+    </signal>
+  </class>
+  <class name="ClutterPressGesture" get-type="clutter_press_gesture_get_type" parents="ClutterGesture,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject" abstract="1">
+    <property name="cancel-threshold" type="gint" flags="1073742051" default-value="0"/>
+    <property name="long-press-duration-ms" type="gint" flags="1073742051" default-value="-1"/>
+    <property name="pressed" type="gboolean" flags="1073742051" default-value="FALSE"/>
+    <property name="required-button" type="guint" flags="1073742051" default-value="0"/>
+  </class>
+  <class name="ClutterClickGesture" get-type="clutter_click_gesture_get_type" parents="ClutterPressGesture,ClutterGesture,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject" final="1">
+    <property name="n-clicks-required" type="guint" flags="1073742051" default-value="1"/>
+    <property name="recognize-on-press" type="gboolean" flags="1073742051" default-value="FALSE"/>
   </class>
   <class name="ClutterClone" get-type="clutter_clone_get_type" parents="ClutterActor,GInitiallyUnowned,GObject">
     <implements name="ClutterAnimatable"/>
     <implements name="AtkImplementorIface"/>
     <property name="source" type="ClutterActor" flags="231"/>
   </class>
-  <class name="ClutterColorManager" get-type="clutter_color_manager_get_type" parents="GObject" final="1">
-    <property name="context" type="ClutterContext" flags="235"/>
+  <class name="ClutterColorOp" get-type="clutter_color_op_get_type" parents="GObject" abstract="1">
+  </class>
+  <class name="ClutterColorOpClampUnit" get-type="clutter_color_op_clamp_unit_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpSrgbPiecewiseEotf" get-type="clutter_color_op_srgb_piecewise_eotf_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpSrgbPiecewiseInvEotf" get-type="clutter_color_op_srgb_piecewise_inv_eotf_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpPqEotf" get-type="clutter_color_op_pq_eotf_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpPqInvEotf" get-type="clutter_color_op_pq_inv_eotf_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOp3DLut" get-type="clutter_color_op_3d_lut_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpGammaPower" get-type="clutter_color_op_gamma_power_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpCurve1D" get-type="clutter_color_op_curve_1d_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpYcbcrMatrix" get-type="clutter_color_op_ycbcr_matrix_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpMatrix4x4" get-type="clutter_color_op_matrix_4x4_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpMultiply" get-type="clutter_color_op_multiply_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpUnpremultiply" get-type="clutter_color_op_unpremultiply_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorOpPremultiply" get-type="clutter_color_op_premultiply_get_type" parents="ClutterColorOp,GObject">
+  </class>
+  <class name="ClutterColorPipeline" get-type="clutter_color_pipeline_get_type" parents="GObject">
   </class>
   <class name="ClutterColorState" get-type="clutter_color_state_get_type" parents="GObject">
     <property name="context" type="ClutterContext" flags="235"/>
+    <signal name="destroyed" return="void" when="last">
+    </signal>
+  </class>
+  <class name="ClutterColorStateIcc" get-type="clutter_color_state_icc_get_type" parents="ClutterColorState,GObject">
   </class>
   <class name="ClutterColorStateParams" get-type="clutter_color_state_params_get_type" parents="ClutterColorState,GObject">
+  </class>
+  <class name="ClutterColorTransform" get-type="clutter_color_transform_get_type" parents="GObject" final="1">
   </class>
   <class name="ClutterColorizeEffect" get-type="clutter_colorize_effect_get_type" parents="ClutterOffscreenEffect,ClutterEffect,ClutterActorMeta,GInitiallyUnowned,GObject">
     <property name="tint" type="CoglColor" flags="227" default-value="#ffcc99ff"/>
@@ -841,42 +988,13 @@
     <property name="max-row-height" type="gfloat" flags="227" default-value="-1.000000"/>
     <property name="snap-to-grid" type="gboolean" flags="227" default-value="TRUE"/>
   </class>
-  <boxed name="ClutterFrame" get-type="clutter_frame_get_type"/>
-  <class name="ClutterGestureAction" get-type="clutter_gesture_action_get_type" parents="ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <property name="n-touch-points" type="gint" flags="227" default-value="1"/>
-    <property name="threshold-trigger-edge" type="ClutterGestureTriggerEdge" flags="235" default-value="CLUTTER_GESTURE_TRIGGER_EDGE_NONE"/>
-    <property name="threshold-trigger-distance-x" type="gfloat" flags="235" default-value="-1.000000"/>
-    <property name="threshold-trigger-distance-y" type="gfloat" flags="235" default-value="-1.000000"/>
-    <signal name="gesture-begin" return="gboolean" when="last">
-      <param type="ClutterActor"/>
-    </signal>
-    <signal name="gesture-progress" return="gboolean" when="last">
-      <param type="ClutterActor"/>
-    </signal>
-    <signal name="gesture-end" return="void" when="last">
-      <param type="ClutterActor"/>
-    </signal>
-    <signal name="gesture-cancel" return="void" when="last">
-      <param type="ClutterActor"/>
-    </signal>
-  </class>
-  <class name="ClutterGesture" get-type="clutter_gesture_get_type" parents="ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject" abstract="1">
-    <property name="state" type="ClutterGestureState" flags="1073742049" default-value="CLUTTER_GESTURE_STATE_WAITING"/>
-    <signal name="should-handle-sequence" return="gboolean" when="first">
-      <param type="ClutterEvent"/>
-    </signal>
-    <signal name="may-recognize" return="gboolean" when="last">
-    </signal>
-    <signal name="recognize" return="void" when="last">
-    </signal>
-    <signal name="end" return="void" when="last">
-    </signal>
-    <signal name="cancel" return="void" when="last">
-    </signal>
-  </class>
   <class name="ClutterGrab" get-type="clutter_grab_get_type" parents="GObject" final="1">
     <property name="revoked" type="gboolean" flags="1073742049" default-value="FALSE"/>
   </class>
+  <class name="ClutterFocus" get-type="clutter_focus_get_type" parents="GObject">
+    <property name="stage" type="ClutterStage" flags="235"/>
+  </class>
+  <boxed name="ClutterFrame" get-type="clutter_frame_get_type"/>
   <class name="ClutterGridLayout" get-type="clutter_grid_layout_get_type" parents="ClutterLayoutManager,GInitiallyUnowned,GObject" final="1">
     <property name="orientation" type="ClutterOrientation" flags="227" default-value="CLUTTER_ORIENTATION_HORIZONTAL"/>
     <property name="row-spacing" type="guint" flags="227" default-value="0"/>
@@ -889,11 +1007,14 @@
     <property name="serial" type="guint64" flags="235" default-value="0"/>
     <property name="id" type="guint64" flags="235" default-value="0"/>
     <property name="axes" type="ClutterInputAxisFlags" flags="235" default-value="CLUTTER_INPUT_AXIS_FLAG_NONE"/>
+    <property name="has-eraser-button" type="gboolean" flags="235" default-value="FALSE"/>
+    <property name="eraser-button" type="guint" flags="235" default-value="0"/>
   </class>
   <class name="ClutterInputMethod" get-type="clutter_input_method_get_type" parents="GObject" abstract="1">
     <property name="content-hints" type="ClutterInputContentHintFlags" flags="1073742051" default-value="0"/>
     <property name="content-purpose" type="ClutterInputContentPurpose" flags="1073742051" default-value="CLUTTER_INPUT_CONTENT_PURPOSE_NORMAL"/>
     <property name="can-show-preedit" type="gboolean" flags="1073742051" default-value="FALSE"/>
+    <property name="handled-actions" type="ClutterInputActionFlags" flags="1073742050" default-value="CLUTTER_INPUT_ACTION_FLAG_NONE"/>
     <signal name="commit" return="void" when="last">
       <param type="gchararray"/>
     </signal>
@@ -953,10 +1074,24 @@
   </class>
   <class name="ClutterKeyframeTransition" get-type="clutter_keyframe_transition_get_type" parents="ClutterPropertyTransition,ClutterTransition,ClutterTimeline,GObject">
   </class>
+  <class name="ClutterKeyController" get-type="clutter_key_controller_get_type" parents="ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject" final="1">
+    <property name="im-focus" type="ClutterInputFocus" flags="234"/>
+    <property name="trigger-keybindings" type="gboolean" flags="227" default-value="FALSE"/>
+    <signal name="key-press" return="gboolean" when="first">
+    </signal>
+    <signal name="key-release" return="gboolean" when="first">
+    </signal>
+    <signal name="modifier-change" return="void" when="first">
+    </signal>
+  </class>
+  <class name="ClutterKeyFocus" get-type="clutter_key_focus_get_type" parents="ClutterFocus,GObject">
+  </class>
   <class name="ClutterLayoutMeta" get-type="clutter_layout_meta_get_type" parents="GObject" abstract="1">
     <property name="manager" type="ClutterLayoutManager" flags="235"/>
     <property name="container" type="ClutterActor" flags="235"/>
     <property name="actor" type="ClutterActor" flags="235"/>
+  </class>
+  <class name="ClutterLongPressGesture" get-type="clutter_long_press_gesture_get_type" parents="ClutterPressGesture,ClutterGesture,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject" final="1">
   </class>
   <class name="ClutterStage" get-type="clutter_stage_get_type" parents="ClutterActor,GInitiallyUnowned,GObject">
     <implements name="ClutterAnimatable"/>
@@ -997,8 +1132,6 @@
       <param type="ClutterStageView"/>
       <param type="gpointer"/>
     </signal>
-    <signal name="gl-video-memory-purged" return="void" when="last">
-    </signal>
   </class>
   <boxed name="ClutterPerspective" get-type="clutter_perspective_get_type"/>
   <class name="ClutterPageTurnEffect" get-type="clutter_page_turn_effect_get_type" parents="ClutterDeformEffect,ClutterOffscreenEffect,ClutterEffect,ClutterActorMeta,GInitiallyUnowned,GObject">
@@ -1028,29 +1161,25 @@
   </fundamental>
   <fundamental name="ClutterPaintNode" get-type="clutter_paint_node_get_type" abstract="1" instantiatable="1">
   </fundamental>
-  <class name="ClutterPanAction" get-type="clutter_pan_action_get_type" parents="ClutterGestureAction,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <property name="pan-axis" type="ClutterPanAxis" flags="227" default-value="CLUTTER_PAN_AXIS_NONE"/>
-    <property name="interpolate" type="gboolean" flags="227" default-value="FALSE"/>
-    <property name="deceleration" type="gdouble" flags="227" default-value="0.950000"/>
-    <property name="acceleration-factor" type="gdouble" flags="227" default-value="1.000000"/>
-    <signal name="pan" return="gboolean" when="last">
-      <param type="ClutterActor"/>
-      <param type="gboolean"/>
-    </signal>
-    <signal name="pan-stopped" return="void" when="last">
-      <param type="ClutterActor"/>
+  <class name="ClutterPanGesture" get-type="clutter_pan_gesture_get_type" parents="ClutterGesture,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject" final="1">
+    <property name="begin-threshold" type="guint" flags="1073742051" default-value="0"/>
+    <property name="pan-axis" type="ClutterPanAxis" flags="1073742051" default-value="CLUTTER_PAN_AXIS_BOTH"/>
+    <property name="min-n-points" type="guint" flags="1073742051" default-value="1"/>
+    <property name="max-n-points" type="guint" flags="1073742051" default-value="1"/>
+    <property name="required-button" type="guint" flags="1073742051" default-value="1"/>
+    <signal name="pan-update" return="void" when="last">
     </signal>
   </class>
-  <class name="ClutterPipelineCache" get-type="clutter_pipeline_cache_get_type" parents="GObject">
-  </class>
-  <class name="ClutterRotateAction" get-type="clutter_rotate_action_get_type" parents="ClutterGestureAction,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <signal name="rotate" return="gboolean" when="last">
-      <param type="ClutterActor"/>
+  <class name="ClutterScrollController" get-type="clutter_scroll_controller_get_type" parents="ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
+    <property name="flags" type="ClutterScrollControllerFlags" flags="43" default-value="CLUTTER_SCROLL_CONTROLLER_FLAG_NONE"/>
+    <signal name="scroll" return="void" when="first">
+      <param type="ClutterSprite"/>
+      <param type="ClutterScrollSource"/>
+      <param type="gdouble"/>
       <param type="gdouble"/>
     </signal>
   </class>
   <class name="ClutterShaderEffect" get-type="clutter_shader_effect_get_type" parents="ClutterOffscreenEffect,ClutterEffect,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <property name="shader-type" type="CoglShaderType" flags="234" default-value="COGL_SHADER_TYPE_FRAGMENT"/>
   </class>
   <fundamental name="ClutterShaderFloat" get-type="clutter_shader_float_get_type">
   </fundamental>
@@ -1058,22 +1187,16 @@
   </fundamental>
   <fundamental name="ClutterShaderMatrix" get-type="clutter_shader_matrix_get_type">
   </fundamental>
-  <class name="ClutterSwipeAction" get-type="clutter_swipe_action_get_type" parents="ClutterGestureAction,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <signal name="swipe" return="gboolean" when="last">
-      <param type="ClutterActor"/>
-      <param type="ClutterSwipeDirection"/>
-    </signal>
+  <class name="ClutterSprite" get-type="clutter_sprite_get_type" parents="ClutterFocus,GObject">
+    <property name="sprite-device" type="ClutterInputDevice" flags="235"/>
+    <property name="sequence" type="ClutterEventSequence" flags="235"/>
+    <property name="role" type="ClutterSpriteRole" flags="235" default-value="CLUTTER_SPRITE_ROLE_POINTER"/>
   </class>
   <class name="ClutterSnapConstraint" get-type="clutter_snap_constraint_get_type" parents="ClutterConstraint,ClutterActorMeta,GInitiallyUnowned,GObject" final="1">
     <property name="source" type="ClutterActor" flags="231"/>
     <property name="from-edge" type="ClutterSnapEdge" flags="231" default-value="CLUTTER_SNAP_EDGE_RIGHT"/>
     <property name="to-edge" type="ClutterSnapEdge" flags="231" default-value="CLUTTER_SNAP_EDGE_RIGHT"/>
     <property name="offset" type="gfloat" flags="231" default-value="0.000000"/>
-  </class>
-  <class name="ClutterTapAction" get-type="clutter_tap_action_get_type" parents="ClutterGestureAction,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <signal name="tap" return="void" when="last">
-      <param type="ClutterActor"/>
-    </signal>
   </class>
   <class name="ClutterTextureContent" get-type="clutter_texture_content_get_type" parents="GObject">
     <implements name="ClutterContent"/>
@@ -1084,11 +1207,19 @@
     <property name="seat" type="ClutterSeat" flags="235"/>
     <property name="device-type" type="ClutterInputDeviceType" flags="235" default-value="CLUTTER_POINTER_DEVICE"/>
   </class>
-  <class name="ClutterZoomAction" get-type="clutter_zoom_action_get_type" parents="ClutterGestureAction,ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
-    <signal name="zoom" return="gboolean" when="last">
-      <param type="ClutterActor"/>
-      <param type="GraphenePoint"/>
-      <param type="gdouble"/>
+  <class name="ClutterMotionController" get-type="clutter_motion_controller_get_type" parents="ClutterAction,ClutterActorMeta,GInitiallyUnowned,GObject">
+    <signal name="motion" return="void" when="first">
+      <param type="ClutterSprite"/>
+      <param type="gfloat"/>
+      <param type="gfloat"/>
+    </signal>
+    <signal name="enter" return="void" when="first">
+      <param type="ClutterSprite"/>
+      <param type="gfloat"/>
+      <param type="gfloat"/>
+    </signal>
+    <signal name="leave" return="void" when="first">
+      <param type="ClutterSprite"/>
     </signal>
   </class>
   <class name="ClutterTextBuffer" get-type="clutter_text_buffer_get_type" parents="GObject">
@@ -1123,18 +1254,21 @@
     <property name="selection-bound" type="gint" flags="227" default-value="-1"/>
     <property name="selection-color" type="CoglColor" flags="483" default-value="#000000ff"/>
     <property name="selection-color-set" type="gboolean" flags="225" default-value="FALSE"/>
+    <property name="error-color" type="CoglColor" flags="483" default-value="#ff0000ff"/>
+    <property name="error-color-set" type="gboolean" flags="225" default-value="FALSE"/>
     <property name="cursor-visible" type="gboolean" flags="227" default-value="TRUE"/>
     <property name="cursor-color" type="CoglColor" flags="483" default-value="#000000ff"/>
     <property name="cursor-color-set" type="gboolean" flags="225" default-value="FALSE"/>
     <property name="cursor-size" type="gint" flags="227" default-value="2"/>
     <property name="cursor-position" type="gint" flags="227" default-value="-1"/>
-    <property name="editable" type="gboolean" flags="3" default-value="FALSE"/>
-    <property name="selectable" type="gboolean" flags="3" default-value="TRUE"/>
-    <property name="activatable" type="gboolean" flags="3" default-value="TRUE"/>
+    <property name="editable" type="gboolean" flags="35" default-value="FALSE"/>
+    <property name="selectable" type="gboolean" flags="35" default-value="TRUE"/>
+    <property name="activatable" type="gboolean" flags="35" default-value="TRUE"/>
     <property name="password-char" type="guint" flags="227" default-value="0"/>
     <property name="max-length" type="gint" flags="227" default-value="0"/>
     <property name="single-line-mode" type="gboolean" flags="227" default-value="FALSE"/>
     <property name="selected-text-color" type="CoglColor" flags="483" default-value="#000000ff"/>
+    <property name="input-interceptor" type="ClutterActor" flags="227"/>
     <property name="selected-text-color-set" type="gboolean" flags="225" default-value="FALSE"/>
     <property name="input-hints" type="ClutterInputContentHintFlags" flags="227" default-value="0"/>
     <property name="input-purpose" type="ClutterInputContentPurpose" flags="227" default-value="CLUTTER_INPUT_CONTENT_PURPOSE_NORMAL"/>

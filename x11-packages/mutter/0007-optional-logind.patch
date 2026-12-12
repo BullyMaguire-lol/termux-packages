@@ -1,0 +1,283 @@
+diff --git a/config.h.meson b/config.h.meson
+--- a/config.h.meson
++++ b/config.h.meson
+@@ -25,6 +25,9 @@
+ /* Defined if EGL support is enabled */
+ #mesondefine HAVE_EGL
+ 
++/* Defined if logind support is enabled */
++#mesondefine HAVE_LOGIND
++
+ /* Have GL for rendering */
+ #mesondefine HAVE_GL
+ 
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -222,14 +222,19 @@ if not have_egl
+   error('Wayland support requires EGL to be enabled')
+ endif
+ 
+-logind_dep = dependency('libsystemd', required: false)
++have_logind = get_option('logind')
++if have_logind
++  logind_dep = dependency('libsystemd', required: false)
+ 
+-if not logind_dep.found()
+-  logind_dep = dependency('libelogind', required: false)
+-endif
++  if not logind_dep.found()
++    logind_dep = dependency('libelogind', required: false)
++  endif
+ 
+-if not logind_dep.found()
+-  error('No logind provider dependency found: tried libsystemd and libelogind')
++  if not logind_dep.found()
++    error('No logind provider dependency found: tried libsystemd and libelogind')
++  endif
++else
++  logind_dep = dependency('', required: false)
+ endif
+ 
+ libudev_dep = dependency('libudev', version: udev_req)
+@@ -541,6 +546,7 @@ cdata.set_quoted('VERSION', meson.project_version())
+ cdata.set_quoted('PACKAGE_NAME', meson.project_name())
+ cdata.set_quoted('PACKAGE_VERSION', meson.project_version())
+ 
++cdata.set('HAVE_LOGIND', have_logind)
+ cdata.set('HAVE_EGL', have_egl)
+ cdata.set('HAVE_GL', have_gl)
+ cdata.set('HAVE_GLES2', have_gles2)
+diff --git a/meson.options b/meson.options
+--- a/meson.options
++++ b/meson.options
+@@ -46,6 +46,12 @@ option('libgnome_desktop',
+   description: 'Build with or without gnome-desktop'
+ )
+ 
++option('logind',
++  type: 'boolean',
++  value: true,
++  description: 'Use logind for session and device management'
++)
++
+ option('udev_dir',
+   type: 'string',
+   value: '',
+diff --git a/src/backends/meta-backlight-sysfs.c b/src/backends/meta-backlight-sysfs.c
+--- a/src/backends/meta-backlight-sysfs.c
++++ b/src/backends/meta-backlight-sysfs.c
+@@ -285,6 +285,8 @@ get_session_proxy (MetaBackend *backend)
+     return NULL;
+ 
+   session_proxy = meta_launcher_get_session_proxy (launcher);
++  if (!session_proxy)
++    return NULL;
+ 
+   if (!meta_dbus_login1_session_call_set_brightness_sync (session_proxy,
+                                                           "", "", 0,
+diff --git a/src/backends/meta-launcher.c b/src/backends/meta-launcher.c
+--- a/src/backends/meta-launcher.c
++++ b/src/backends/meta-launcher.c
+@@ -29,7 +29,10 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <unistd.h>
++
++#ifdef HAVE_LOGIND
+ #include <systemd/sd-login.h>
++#endif
+ 
+ #include "backends/meta-backend-private.h"
+ #include "backends/meta-dbus-utils.h"
+@@ -122,6 +125,7 @@ meta_launcher_init (MetaLauncher *launcher)
+ {
+ }
+ 
++#ifdef HAVE_LOGIND
+ static MetaDBusLogin1Session *
+ get_session_proxy_from_id (const char    *session_id,
+                            GCancellable  *cancellable,
+@@ -452,11 +456,14 @@ on_active_changed (MetaDBusLogin1Session *session,
+   sync_active (self);
+ }
+ 
++#endif /* HAVE_LOGIND */
++
+ MetaLauncher *
+ meta_launcher_new (MetaBackend  *backend,
+                    GError      **error)
+ {
+   g_autoptr (MetaLauncher) launcher = NULL;
++#ifdef HAVE_LOGIND
+   g_autoptr (MetaDBusLogin1Session) session_proxy = NULL;
+   g_autoptr (MetaDBusLogin1Seat) seat_proxy = NULL;
+   g_autoptr (GError) local_error = NULL;
+@@ -475,11 +482,14 @@ meta_launcher_new (MetaBackend  *backend,
+ 
+       g_clear_error (&local_error);
+     }
++#endif
+ 
+   launcher = g_object_new (META_TYPE_LAUNCHER, NULL);
+   launcher->backend = backend;
+-  launcher->session_proxy = g_steal_pointer (&session_proxy);
+   launcher->session_active = TRUE;
++
++#ifdef HAVE_LOGIND
++  launcher->session_proxy = g_steal_pointer (&session_proxy);
+   launcher->seat_proxy = g_steal_pointer (&seat_proxy);
+ 
+   g_signal_connect (launcher->session_proxy,
+@@ -487,6 +497,7 @@ meta_launcher_new (MetaBackend  *backend,
+                     G_CALLBACK (on_active_changed),
+                     launcher);
+   sync_active (launcher);
++#endif
+ 
+   return g_steal_pointer (&launcher);
+ }
+@@ -496,12 +507,18 @@ meta_launcher_activate_vt (MetaLauncher  *launcher,
+                            signed char    vt,
+                            GError       **error)
+ {
++#ifdef HAVE_LOGIND
+   g_assert (launcher->seat_proxy);
+ 
+   return meta_dbus_login1_seat_call_switch_to_sync (launcher->seat_proxy,
+                                                     vt,
+                                                     NULL,
+                                                     error);
++#else
++  g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
++               "VT switching needs logind");
++  return FALSE;
++#endif
+ }
+ 
+ gboolean
+@@ -514,11 +531,13 @@ gboolean
+ meta_launcher_take_control (MetaLauncher  *launcher,
+                             GError       **error)
+ {
++#ifdef HAVE_LOGIND
+   if (!meta_dbus_login1_session_call_take_control_sync (launcher->session_proxy,
+                                                         FALSE,
+                                                         NULL,
+                                                         error))
+     return FALSE;
++#endif
+ 
+   launcher->have_control = TRUE;
+   return TRUE;
+@@ -527,10 +546,14 @@ meta_launcher_take_control (MetaLauncher  *launcher,
+ const char *
+ meta_launcher_get_seat_id (MetaLauncher *launcher)
+ {
++#ifdef HAVE_LOGIND
+   if (!launcher->seat_proxy)
+     return NULL;
+ 
+   return meta_dbus_login1_seat_get_id (launcher->seat_proxy);
++#else
++  return "seat0";
++#endif
+ }
+ 
+ MetaDBusLogin1Session *
+diff --git a/src/backends/native/meta-device-pool.c b/src/backends/native/meta-device-pool.c
+--- a/src/backends/native/meta-device-pool.c
++++ b/src/backends/native/meta-device-pool.c
+@@ -239,6 +239,16 @@ meta_device_pool_open (MetaDevicePool       *pool,
+   MetaDeviceFile *file;
+   int major = -1, minor = -1;
+   int fd;
++  int extra_open_flags = 0;
++
++#ifndef HAVE_LOGIND
++  /* open it ourselves, with the flags logind uses for TakeDevice */
++  if (flags & META_DEVICE_FILE_FLAG_TAKE_CONTROL)
++    {
++      flags &= ~META_DEVICE_FILE_FLAG_TAKE_CONTROL;
++      extra_open_flags = O_NONBLOCK | O_NOCTTY;
++    }
++#endif
+ 
+   locker = g_mutex_locker_new (&pool->mutex);
+ 
+@@ -287,7 +297,7 @@ meta_device_pool_open (MetaDevicePool       *pool,
+         open_flags = O_RDONLY;
+       else
+         open_flags = O_RDWR;
+-      open_flags |= O_CLOEXEC;
++      open_flags |= O_CLOEXEC | extra_open_flags;
+ 
+       do
+         {
+diff --git a/src/core/meta-context-main.c b/src/core/meta-context-main.c
+--- a/src/core/meta-context-main.c
++++ b/src/core/meta-context-main.c
+@@ -25,7 +25,9 @@
+ #include <glib.h>
+ #include <gio/gio.h>
+ 
++#ifdef HAVE_LOGIND
+ #include <systemd/sd-login.h>
++#endif
+ 
+ #include "backends/meta-monitor-private.h"
+ #include "backends/meta-monitor-manager-private.h"
+@@ -130,15 +132,19 @@ static MetaX11DisplayPolicy
+ meta_context_main_get_x11_display_policy (MetaContext *context)
+ {
+   MetaContextMain *context_main = META_CONTEXT_MAIN (context);
++#ifdef HAVE_LOGIND
+   g_autofree char *unit = NULL;
++#endif
+ 
+   if (context_main->options.no_x11)
+     return META_X11_DISPLAY_POLICY_DISABLED;
+ 
+-  if (sd_pid_get_user_unit (0, &unit) < 0)
+-    return META_X11_DISPLAY_POLICY_MANDATORY;
+-  else
++#ifdef HAVE_LOGIND
++  if (sd_pid_get_user_unit (0, &unit) >= 0)
+     return META_X11_DISPLAY_POLICY_ON_DEMAND;
++#endif
++
++  return META_X11_DISPLAY_POLICY_MANDATORY;
+ }
+ 
+ static gboolean
+diff --git a/src/core/window.c b/src/core/window.c
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -101,7 +101,9 @@
+ #include "wayland/meta-window-xwayland.h"
+ #endif
+ 
++#ifdef HAVE_LOGIND
+ #include <systemd/sd-login.h>
++#endif
+ 
+ #include "meta-private-enum-types.h"
+ 
+@@ -7240,6 +7242,7 @@ meta_window_get_pid (MetaWindow *window)
+ GFile *
+ meta_window_get_unit_cgroup (MetaWindow *window)
+ {
++#ifdef HAVE_LOGIND
+   g_autofree char *contents = NULL;
+   g_autofree char *complete_path = NULL;
+   g_autofree char *unit_name = NULL;
+@@ -7278,6 +7281,9 @@ meta_window_get_unit_cgroup (MetaWindow *window)
+   window->cgroup_path = g_file_new_for_path (complete_path);
+ 
+   return window->cgroup_path;
++#else
++  return NULL;
++#endif
+ }
+ 
+ gboolean

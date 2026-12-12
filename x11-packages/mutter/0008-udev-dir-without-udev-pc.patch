@@ -1,0 +1,15 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -239,10 +239,9 @@ endif
+ 
+ libudev_dep = dependency('libudev', version: udev_req)
+ gudev_dep = dependency('gudev-1.0', version: gudev_req)
+-udev_dep = dependency('udev')
+-
+ udev_dir = get_option('udev_dir')
+ if udev_dir == ''
++  udev_dep = dependency('udev')
+   udev_dir = udev_dep.get_variable('udevdir')
+ endif
+ 

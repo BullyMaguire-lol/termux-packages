@@ -31,12 +31,14 @@
     <member name="META_TAB_LIST_DOCKS" nick="docks" value="1"/>
     <member name="META_TAB_LIST_GROUP" nick="group" value="2"/>
     <member name="META_TAB_LIST_NORMAL_ALL" nick="normal-all" value="3"/>
+    <member name="META_TAB_LIST_NORMAL_ALL_MRU" nick="normal-all-mru" value="4"/>
   </enum>  <enum name="MetaTabShowType" get-type="meta_tab_show_type_get_type">
     <member name="META_TAB_SHOW_ICON" nick="icon" value="0"/>
     <member name="META_TAB_SHOW_INSTANTLY" nick="instantly" value="1"/>
   </enum>  <enum name="MetaPadFeatureType" get-type="meta_pad_feature_type_get_type">
     <member name="META_PAD_FEATURE_RING" nick="ring" value="0"/>
     <member name="META_PAD_FEATURE_STRIP" nick="strip" value="1"/>
+    <member name="META_PAD_FEATURE_DIAL" nick="dial" value="2"/>
   </enum>  <enum name="MetaPadDirection" get-type="meta_pad_direction_get_type">
     <member name="META_PAD_DIRECTION_UP" nick="up" value="1"/>
     <member name="META_PAD_DIRECTION_DOWN" nick="down" value="2"/>
@@ -95,10 +97,7 @@
     <member name="META_DEBUG_X11" nick="x11" value="268435456"/>
     <member name="META_DEBUG_WORKSPACES" nick="workspaces" value="536870912"/>
   </flags>
-  <enum name="MetaCompositorType" get-type="meta_compositor_type_get_type">
-    <member name="META_COMPOSITOR_TYPE_WAYLAND" nick="wayland" value="0"/>
-    <member name="META_COMPOSITOR_TYPE_X11" nick="x11" value="1"/>
-  </enum>  <enum name="MetaGrabOp" get-type="meta_grab_op_get_type">
+  <enum name="MetaGrabOp" get-type="meta_grab_op_get_type">
     <member name="META_GRAB_OP_NONE" nick="none" value="0"/>
     <member name="META_GRAB_OP_WINDOW_BASE" nick="window-base" value="1"/>
     <member name="META_GRAB_OP_MOVING" nick="moving" value="1"/>
@@ -121,45 +120,6 @@
     <member name="META_GRAB_OP_KEYBOARD_RESIZING_S" nick="keyboard-resizing-s" value="16641"/>
     <member name="META_GRAB_OP_KEYBOARD_RESIZING_SE" nick="keyboard-resizing-se" value="24833"/>
     <member name="META_GRAB_OP_KEYBOARD_RESIZING_W" nick="keyboard-resizing-w" value="4353"/>
-  </enum>  <enum name="MetaCursor" get-type="meta_cursor_get_type">
-    <member name="META_CURSOR_INVALID" nick="invalid" value="0"/>
-    <member name="META_CURSOR_NONE" nick="none" value="1"/>
-    <member name="META_CURSOR_DEFAULT" nick="default" value="2"/>
-    <member name="META_CURSOR_CONTEXT_MENU" nick="context-menu" value="3"/>
-    <member name="META_CURSOR_HELP" nick="help" value="4"/>
-    <member name="META_CURSOR_POINTER" nick="pointer" value="5"/>
-    <member name="META_CURSOR_PROGRESS" nick="progress" value="6"/>
-    <member name="META_CURSOR_WAIT" nick="wait" value="7"/>
-    <member name="META_CURSOR_CELL" nick="cell" value="8"/>
-    <member name="META_CURSOR_CROSSHAIR" nick="crosshair" value="9"/>
-    <member name="META_CURSOR_TEXT" nick="text" value="10"/>
-    <member name="META_CURSOR_VERTICAL_TEXT" nick="vertical-text" value="11"/>
-    <member name="META_CURSOR_ALIAS" nick="alias" value="12"/>
-    <member name="META_CURSOR_COPY" nick="copy" value="13"/>
-    <member name="META_CURSOR_MOVE" nick="move" value="14"/>
-    <member name="META_CURSOR_NO_DROP" nick="no-drop" value="15"/>
-    <member name="META_CURSOR_NOT_ALLOWED" nick="not-allowed" value="16"/>
-    <member name="META_CURSOR_GRAB" nick="grab" value="17"/>
-    <member name="META_CURSOR_GRABBING" nick="grabbing" value="18"/>
-    <member name="META_CURSOR_E_RESIZE" nick="e-resize" value="19"/>
-    <member name="META_CURSOR_N_RESIZE" nick="n-resize" value="20"/>
-    <member name="META_CURSOR_NE_RESIZE" nick="ne-resize" value="21"/>
-    <member name="META_CURSOR_NW_RESIZE" nick="nw-resize" value="22"/>
-    <member name="META_CURSOR_S_RESIZE" nick="s-resize" value="23"/>
-    <member name="META_CURSOR_SE_RESIZE" nick="se-resize" value="24"/>
-    <member name="META_CURSOR_SW_RESIZE" nick="sw-resize" value="25"/>
-    <member name="META_CURSOR_W_RESIZE" nick="w-resize" value="26"/>
-    <member name="META_CURSOR_EW_RESIZE" nick="ew-resize" value="27"/>
-    <member name="META_CURSOR_NS_RESIZE" nick="ns-resize" value="28"/>
-    <member name="META_CURSOR_NESW_RESIZE" nick="nesw-resize" value="29"/>
-    <member name="META_CURSOR_NWSE_RESIZE" nick="nwse-resize" value="30"/>
-    <member name="META_CURSOR_COL_RESIZE" nick="col-resize" value="31"/>
-    <member name="META_CURSOR_ROW_RESIZE" nick="row-resize" value="32"/>
-    <member name="META_CURSOR_ALL_SCROLL" nick="all-scroll" value="33"/>
-    <member name="META_CURSOR_ZOOM_IN" nick="zoom-in" value="34"/>
-    <member name="META_CURSOR_ZOOM_OUT" nick="zoom-out" value="35"/>
-    <member name="META_CURSOR_DND_ASK" nick="dnd-ask" value="36"/>
-    <member name="META_CURSOR_ALL_RESIZE" nick="all-resize" value="37"/>
   </enum>  <enum name="MetaFrameType" get-type="meta_frame_type_get_type">
     <member name="META_FRAME_TYPE_NORMAL" nick="normal" value="0"/>
     <member name="META_FRAME_TYPE_DIALOG" nick="dialog" value="1"/>
@@ -238,6 +198,22 @@
     <member name="META_A11Y_STICKY_KEYS_BEEP" nick="sticky-keys-beep" value="4096"/>
     <member name="META_A11Y_FEATURE_STATE_CHANGE_BEEP" nick="feature-state-change-beep" value="8192"/>
   </flags>
+  <flags name="MetaExternalConstraintFlags" get-type="meta_external_constraint_flags_get_type">
+    <member name="META_EXTERNAL_CONSTRAINT_FLAGS_NONE" nick="none" value="0"/>
+    <member name="META_EXTERNAL_CONSTRAINT_FLAGS_MOVE" nick="move" value="1"/>
+    <member name="META_EXTERNAL_CONSTRAINT_FLAGS_RESIZE" nick="resize" value="2"/>
+  </flags>
+  <flags name="MetaMaximizeFlags" get-type="meta_maximize_flags_get_type">
+    <member name="META_MAXIMIZE_NONE" nick="none" value="0"/>
+    <member name="META_MAXIMIZE_HORIZONTAL" nick="horizontal" value="1"/>
+    <member name="META_MAXIMIZE_VERTICAL" nick="vertical" value="2"/>
+    <member name="META_MAXIMIZE_BOTH" nick="both" value="3"/>
+  </flags>
+  <flags name="MetaIdleMonitorWatchFlags" get-type="meta_idle_monitor_watch_flags_get_type">
+    <member name="META_IDLE_MONITOR_WATCH_FLAGS_NONE" nick="none" value="0"/>
+    <member name="META_IDLE_MONITOR_WATCH_FLAGS_UNINHIBITABLE" nick="uninhibitable" value="1"/>
+    <member name="META_IDLE_MONITOR_WATCH_FLAGS_START_NOW" nick="start-now" value="2"/>
+  </flags>
   <enum name="MetaInhibitShortcutsDialogResponse" get-type="meta_inhibit_shortcuts_dialog_response_get_type">
     <member name="META_INHIBIT_SHORTCUTS_DIALOG_RESPONSE_ALLOW" nick="allow" value="0"/>
     <member name="META_INHIBIT_SHORTCUTS_DIALOG_RESPONSE_DENY" nick="deny" value="1"/>
@@ -258,12 +234,56 @@
     <member name="META_POWER_SAVE_CHANGE_REASON_MODE_CHANGE" nick="mode-change" value="0"/>
     <member name="META_POWER_SAVE_CHANGE_REASON_HOTPLUG" nick="hotplug" value="1"/>
   </enum>  <enum name="MetaMultiTextureFormat" get-type="meta_multi_texture_format_get_type">
-    <member name="META_MULTI_TEXTURE_FORMAT_INVALID" nick="invalid" value="0"/>
-    <member name="META_MULTI_TEXTURE_FORMAT_SIMPLE" nick="simple" value="1"/>
-    <member name="META_MULTI_TEXTURE_FORMAT_YUYV" nick="yuyv" value="2"/>
-    <member name="META_MULTI_TEXTURE_FORMAT_NV12" nick="nv12" value="3"/>
-    <member name="META_MULTI_TEXTURE_FORMAT_P010" nick="p010" value="4"/>
-    <member name="META_MULTI_TEXTURE_FORMAT_YUV420" nick="yuv420" value="5"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_INVALID" nick="meta-multi-texture-format-invalid" value="0"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_SIMPLE" nick="meta-multi-texture-format-simple" value="1"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YUYV" nick="meta-multi-texture-format-yuyv" value="2"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YVYU" nick="meta-multi-texture-format-yvyu" value="3"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_UYVY" nick="meta-multi-texture-format-uyvy" value="4"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_VYUY" nick="meta-multi-texture-format-vyuy" value="5"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_NV12" nick="meta-multi-texture-format-nv12" value="6"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_NV21" nick="meta-multi-texture-format-nv21" value="7"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_NV16" nick="meta-multi-texture-format-nv16" value="8"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_NV61" nick="meta-multi-texture-format-nv61" value="9"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_NV24" nick="meta-multi-texture-format-nv24" value="10"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_NV42" nick="meta-multi-texture-format-nv42" value="11"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_P010" nick="meta-multi-texture-format-p010" value="12"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_P012" nick="meta-multi-texture-format-p012" value="13"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_P016" nick="meta-multi-texture-format-p016" value="14"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YUV420" nick="meta-multi-texture-format-yuv420" value="15"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YVU420" nick="meta-multi-texture-format-yvu420" value="16"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YUV422" nick="meta-multi-texture-format-yuv422" value="17"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YVU422" nick="meta-multi-texture-format-yvu422" value="18"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YUV444" nick="meta-multi-texture-format-yuv444" value="19"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_YVU444" nick="meta-multi-texture-format-yvu444" value="20"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S010" nick="meta-multi-texture-format-s010" value="21"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S210" nick="meta-multi-texture-format-s210" value="22"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S410" nick="meta-multi-texture-format-s410" value="23"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S012" nick="meta-multi-texture-format-s012" value="24"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S212" nick="meta-multi-texture-format-s212" value="25"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S412" nick="meta-multi-texture-format-s412" value="26"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S016" nick="meta-multi-texture-format-s016" value="27"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S216" nick="meta-multi-texture-format-s216" value="28"/>
+    <member name="META_MULTI_TEXTURE_FORMAT_S416" nick="meta-multi-texture-format-s416" value="29"/>
+    <member name="N_META_MULTI_TEXTURE_FORMATS" nick="n-meta-multi-texture-formats" value="30"/>
+  </enum>  <enum name="MetaMultiTextureAlphaMode" get-type="meta_multi_texture_alpha_mode_get_type">
+    <member name="META_MULTI_TEXTURE_ALPHA_MODE_NONE" nick="meta-multi-texture-alpha-mode-none" value="0"/>
+    <member name="META_MULTI_TEXTURE_ALPHA_MODE_PREMULT_ELECTRICAL" nick="meta-multi-texture-alpha-mode-premult-electrical" value="1"/>
+    <member name="META_MULTI_TEXTURE_ALPHA_MODE_STRAIGHT" nick="meta-multi-texture-alpha-mode-straight" value="2"/>
+    <member name="N_META_MULTI_TEXTURE_ALPHA_MODES" nick="n-meta-multi-texture-alpha-modes" value="3"/>
+  </enum>  <enum name="MetaMultiTextureCoefficients" get-type="meta_multi_texture_coefficients_get_type">
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_NONE" nick="meta-multi-texture-coefficients-none" value="0"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_IDENTITY_FULL" nick="meta-multi-texture-coefficients-identity-full" value="1"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_IDENTITY_LIMITED" nick="meta-multi-texture-coefficients-identity-limited" value="2"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_BT709_FULL" nick="meta-multi-texture-coefficients-bt709-full" value="3"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_BT709_LIMITED" nick="meta-multi-texture-coefficients-bt709-limited" value="4"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_BT601_FULL" nick="meta-multi-texture-coefficients-bt601-full" value="5"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_BT601_LIMITED" nick="meta-multi-texture-coefficients-bt601-limited" value="6"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_BT2020_FULL" nick="meta-multi-texture-coefficients-bt2020-full" value="7"/>
+    <member name="META_MULTI_TEXTURE_COEFFICIENTS_BT2020_LIMITED" nick="meta-multi-texture-coefficients-bt2020-limited" value="8"/>
+    <member name="N_META_MULTI_TEXTURE_COEFFICIENTS" nick="n-meta-multi-texture-coefficients" value="9"/>
+  </enum>  <enum name="MetaMultiTextureChromaLoc" get-type="meta_multi_texture_chroma_loc_get_type">
+    <member name="META_MULTI_TEXTURE_CHROMA_LOC_NONE" nick="none" value="0"/>
+    <member name="META_MULTI_TEXTURE_CHROMA_LOC_DEFINED" nick="defined" value="1"/>
   </enum>  <enum name="MetaOrientation" get-type="meta_orientation_get_type">
     <member name="META_ORIENTATION_UNDEFINED" nick="undefined" value="0"/>
     <member name="META_ORIENTATION_NORMAL" nick="normal" value="1"/>
@@ -419,6 +439,7 @@
     <member name="META_DEBUG_PAINT_OPAQUE_REGION" nick="opaque-region" value="1"/>
     <member name="META_DEBUG_PAINT_SYNC_CURSOR_PRIMARY" nick="sync-cursor-primary" value="2"/>
     <member name="META_DEBUG_PAINT_DISABLE_DIRECT_SCANOUT" nick="disable-direct-scanout" value="4"/>
+    <member name="META_DEBUG_PAINT_IGNORE_COLOR_STATE_FOR_DIRECT_SCANOUT" nick="ignore-color-state-for-direct-scanout" value="8"/>
   </flags>
   <enum name="MetaWindowType" get-type="meta_window_type_get_type">
     <member name="META_WINDOW_NORMAL" nick="normal" value="0"/>
@@ -437,12 +458,7 @@
     <member name="META_WINDOW_COMBO" nick="combo" value="13"/>
     <member name="META_WINDOW_DND" nick="dnd" value="14"/>
     <member name="META_WINDOW_OVERRIDE_OTHER" nick="override-other" value="15"/>
-  </enum>  <flags name="MetaMaximizeFlags" get-type="meta_maximize_flags_get_type">
-    <member name="META_MAXIMIZE_HORIZONTAL" nick="horizontal" value="1"/>
-    <member name="META_MAXIMIZE_VERTICAL" nick="vertical" value="2"/>
-    <member name="META_MAXIMIZE_BOTH" nick="both" value="3"/>
-  </flags>
-  <enum name="MetaWindowClientType" get-type="meta_window_client_type_get_type">
+  </enum>  <enum name="MetaWindowClientType" get-type="meta_window_client_type_get_type">
     <member name="META_WINDOW_CLIENT_TYPE_WAYLAND" nick="wayland" value="0"/>
     <member name="META_WINDOW_CLIENT_TYPE_X11" nick="x11" value="1"/>
   </enum>  <boxed name="MetaKeyBinding" get-type="meta_key_binding_get_type"/>
@@ -460,9 +476,9 @@
   <class name="MetaSoundPlayer" get-type="meta_sound_player_get_type" parents="GObject">
   </class>
   <class name="MetaLaunchContext" get-type="meta_launch_context_get_type" parents="GAppLaunchContext,GObject">
-    <property name="display" type="MetaDisplay" flags="11"/>
-    <property name="workspace" type="MetaWorkspace" flags="3"/>
-    <property name="timestamp" type="guint" flags="3" default-value="0"/>
+    <property name="display" type="MetaDisplay" flags="43"/>
+    <property name="workspace" type="MetaWorkspace" flags="35"/>
+    <property name="timestamp" type="guint" flags="35" default-value="0"/>
   </class>
   <class name="MetaStartupNotification" get-type="meta_startup_notification_get_type" parents="GObject">
     <property name="display" type="MetaDisplay" flags="235"/>
@@ -471,24 +487,22 @@
     </signal>
   </class>
   <class name="MetaStartupSequence" get-type="meta_startup_sequence_get_type" parents="GObject">
-    <property name="display" type="MetaDisplay" flags="11"/>
-    <property name="id" type="gchararray" flags="11" default-value="NULL"/>
-    <property name="timestamp" type="guint64" flags="11" default-value="0"/>
-    <property name="icon-name" type="gchararray" flags="11" default-value="NULL"/>
-    <property name="application-id" type="gchararray" flags="11" default-value="NULL"/>
-    <property name="wmclass" type="gchararray" flags="11" default-value="NULL"/>
-    <property name="workspace" type="gint" flags="11" default-value="-1"/>
-    <property name="name" type="gchararray" flags="11" default-value="NULL"/>
+    <property name="display" type="MetaDisplay" flags="43"/>
+    <property name="id" type="gchararray" flags="43" default-value="NULL"/>
+    <property name="timestamp" type="guint64" flags="43" default-value="0"/>
+    <property name="icon-name" type="gchararray" flags="43" default-value="NULL"/>
+    <property name="application-id" type="gchararray" flags="43" default-value="NULL"/>
+    <property name="wmclass" type="gchararray" flags="43" default-value="NULL"/>
+    <property name="workspace" type="gint" flags="43" default-value="-1"/>
+    <property name="name" type="gchararray" flags="43" default-value="NULL"/>
     <signal name="complete" return="void" when="last">
     </signal>
     <signal name="timeout" return="void" when="last">
     </signal>
   </class>
   <class name="MetaDisplay" get-type="meta_display_get_type" parents="GObject">
-    <property name="compositor-modifiers" type="ClutterModifierType" flags="1" default-value="0"/>
-    <property name="focus-window" type="MetaWindow" flags="1"/>
-    <signal name="cursor-updated" return="void" when="last">
-    </signal>
+    <property name="compositor-modifiers" type="ClutterModifierType" flags="33" default-value="0"/>
+    <property name="focus-window" type="MetaWindow" flags="33"/>
     <signal name="x11-display-setup" return="void" when="last">
     </signal>
     <signal name="x11-display-opened" return="void" when="last">
@@ -507,7 +521,7 @@
       <param type="ClutterInputDevice"/>
       <param type="guint"/>
     </signal>
-    <signal name="modifiers-accelerator-activated" return="gboolean" when="last">
+    <signal name="modifiers-accelerator-activated" return="void" when="last">
     </signal>
     <signal name="focus-window" return="void" when="last">
       <param type="MetaWindow"/>
@@ -525,23 +539,17 @@
     <signal name="grab-op-begin" return="void" when="last">
       <param type="MetaWindow"/>
       <param type="MetaGrabOp"/>
+      <param type="ClutterSprite"/>
     </signal>
     <signal name="grab-op-end" return="void" when="last">
       <param type="MetaWindow"/>
       <param type="MetaGrabOp"/>
-    </signal>
-    <signal name="show-restart-message" return="gboolean" when="last">
-      <param type="gchararray"/>
-    </signal>
-    <signal name="restart" return="gboolean" when="last">
     </signal>
     <signal name="show-resize-popup" return="gboolean" when="last">
       <param type="gboolean"/>
       <param type="MtkRectangle"/>
       <param type="gint"/>
       <param type="gint"/>
-    </signal>
-    <signal name="gl-video-memory-purged" return="void" when="last">
     </signal>
     <signal name="show-pad-osd" return="ClutterActor" when="last">
       <param type="ClutterInputDevice"/>
@@ -630,11 +638,14 @@
     <property name="gtk-menubar-object-path" type="gchararray" flags="225" default-value="NULL"/>
     <property name="on-all-workspaces" type="gboolean" flags="225" default-value="FALSE"/>
     <property name="is-alive" type="gboolean" flags="225" default-value="TRUE"/>
-    <property name="display" type="MetaDisplay" flags="11"/>
-    <property name="effect" type="gint" flags="11" default-value="4"/>
+    <property name="display" type="MetaDisplay" flags="43"/>
+    <property name="effect" type="gint" flags="43" default-value="4"/>
     <property name="suspend-state" type="MetaWindowSuspendState" flags="225" default-value="META_WINDOW_SUSPEND_STATE_ACTIVE"/>
     <property name="mapped" type="gboolean" flags="225" default-value="FALSE"/>
     <property name="main-monitor" type="MetaLogicalMonitor" flags="225"/>
+    <property name="tag" type="gchararray" flags="1073742049" default-value="NULL"/>
+    <property name="a11y-dbus-name" type="gchararray" flags="1073742049" default-value="NULL"/>
+    <property name="a11y-object-path" type="gchararray" flags="1073742049" default-value="NULL"/>
     <signal name="workspace-changed" return="void" when="last">
     </signal>
     <signal name="focus" return="void" when="last">
@@ -669,6 +680,8 @@
     </signal>
     <signal name="prepare-shutdown" return="void" when="last">
     </signal>
+    <signal name="prepare-compositor-shutdown" return="void" when="last">
+    </signal>
   </class>
   <class name="MetaDnd" get-type="meta_dnd_get_type" parents="GObject">
     <signal name="dnd-enter" return="void" when="last">
@@ -681,7 +694,11 @@
     </signal>
   </class>
   <class name="MetaIdleMonitor" get-type="meta_idle_monitor_get_type" parents="GObject">
-    <property name="device" type="ClutterInputDevice" flags="235"/>
+  </class>
+  <class name="MetaLaters" get-type="meta_laters_get_type" parents="GObject">
+  </class>
+  <boxed name="MetaKeymapDescription" get-type="meta_keymap_description_get_type"/>
+  <class name="MetaLogicalMonitor" get-type="meta_logical_monitor_get_type" parents="GObject">
   </class>
   <class name="MetaMonitorManager" get-type="meta_monitor_manager_get_type" parents="GObject">
     <property name="backend" type="MetaBackend" flags="235"/>
@@ -691,6 +708,8 @@
     <signal name="monitors-changed" return="void" when="last">
     </signal>
     <signal name="monitors-changed-internal" return="void" when="last">
+    </signal>
+    <signal name="monitors-changing" return="void" when="last">
     </signal>
     <signal name="power-save-mode-changed" return="void" when="last">
       <param type="MetaPowerSaveChangeReason"/>
@@ -705,6 +724,8 @@
   <class name="MetaOrientationManager" get-type="meta_orientation_manager_get_type" parents="GObject">
     <property name="has-accelerometer" type="gboolean" flags="1073742049" default-value="FALSE"/>
     <signal name="orientation-changed" return="void" when="last">
+    </signal>
+    <signal name="sensor-active" return="void" when="last">
     </signal>
   </class>
   <class name="MetaRemoteAccessHandle" get-type="meta_remote_access_handle_get_type" parents="GObject">
@@ -721,6 +742,7 @@
     <implements name="GInitable"/>
     <property name="context" type="MetaContext" flags="235"/>
     <property name="capabilities" type="MetaBackendCapabilities" flags="225" default-value="META_BACKEND_CAPABILITY_NONE"/>
+    <property name="last-input-device" type="ClutterInputDevice" flags="225"/>
     <signal name="prepare-shutdown" return="void" when="last">
     </signal>
     <signal name="keymap-changed" return="void" when="last">
@@ -737,13 +759,15 @@
     <signal name="gpu-added" return="void" when="last">
       <param type="MetaGpu"/>
     </signal>
-    <signal name="pause" return="void" when="last">
+    <signal name="override-cursor" return="ClutterCursorType" when="last">
     </signal>
-    <signal name="resume" return="void" when="last">
+    <signal name="reset-keymap-description" return="MetaKeymapDescription" when="last">
+    </signal>
+    <signal name="reset-keymap-layout-index" return="guint" when="last">
     </signal>
   </class>
   <class name="MetaBackground" get-type="meta_background_get_type" parents="GObject">
-    <property name="meta-display" type="MetaDisplay" flags="11"/>
+    <property name="meta-display" type="MetaDisplay" flags="43"/>
     <signal name="changed" return="void" when="last">
     </signal>
   </class>
@@ -751,20 +775,20 @@
     <implements name="ClutterAnimatable"/>
     <implements name="AtkImplementorIface"/>
     <implements name="MetaCullable"/>
-    <property name="meta-display" type="MetaDisplay" flags="11"/>
-    <property name="monitor" type="gint" flags="11" default-value="0"/>
+    <property name="meta-display" type="MetaDisplay" flags="43"/>
+    <property name="monitor" type="gint" flags="43" default-value="0"/>
   </class>
   <class name="MetaBackgroundContent" get-type="meta_background_content_get_type" parents="GObject">
     <implements name="ClutterContent"/>
-    <property name="meta-display" type="MetaDisplay" flags="11"/>
-    <property name="monitor" type="gint" flags="11" default-value="0"/>
-    <property name="background" type="MetaBackground" flags="3"/>
-    <property name="gradient" type="gboolean" flags="3" default-value="FALSE"/>
-    <property name="gradient-height" type="gint" flags="3" default-value="0"/>
-    <property name="gradient-max-darkness" type="gdouble" flags="3" default-value="0.000000"/>
-    <property name="vignette" type="gboolean" flags="3" default-value="FALSE"/>
-    <property name="vignette-sharpness" type="gdouble" flags="3" default-value="0.000000"/>
-    <property name="brightness" type="gdouble" flags="3" default-value="1.000000"/>
+    <property name="meta-display" type="MetaDisplay" flags="43"/>
+    <property name="monitor" type="gint" flags="43" default-value="0"/>
+    <property name="background" type="MetaBackground" flags="1073742051"/>
+    <property name="gradient" type="gboolean" flags="35" default-value="FALSE"/>
+    <property name="gradient-height" type="gint" flags="35" default-value="0"/>
+    <property name="gradient-max-darkness" type="gdouble" flags="35" default-value="0.000000"/>
+    <property name="vignette" type="gboolean" flags="35" default-value="FALSE"/>
+    <property name="vignette-sharpness" type="gdouble" flags="35" default-value="0.000000"/>
+    <property name="brightness" type="gdouble" flags="35" default-value="1.000000"/>
     <property name="rounded-clip-radius" type="gfloat" flags="1073742051" default-value="0.000000"/>
   </class>
   <class name="MetaBackgroundGroup" get-type="meta_background_group_get_type" parents="ClutterActor,GInitiallyUnowned,GObject">
@@ -772,18 +796,24 @@
     <implements name="AtkImplementorIface"/>
     <implements name="MetaCullable"/>
   </class>
-  <class name="MetaBackgroundImage" get-type="meta_background_image_get_type" parents="GObject">
-    <signal name="loaded" return="void" when="last">
-    </signal>
-  </class>
-  <class name="MetaBackgroundImageCache" get-type="meta_background_image_cache_get_type" parents="GObject">
+  <class name="MetaBacklight" get-type="meta_backlight_get_type" parents="GObject" abstract="1">
+    <property name="backend" type="MetaBackend" flags="235"/>
+    <property name="name" type="gchararray" flags="235" default-value="unknown"/>
+    <property name="brightness-min" type="gint" flags="235" default-value="0"/>
+    <property name="brightness-max" type="gint" flags="235" default-value="0"/>
+    <property name="brightness" type="gint" flags="1073742051" default-value="0"/>
   </class>
   <interface name="MetaCloseDialog" get-type="meta_close_dialog_get_type">
-    <property name="window" type="MetaWindow" flags="11"/>
+    <property name="window" type="MetaWindow" flags="43"/>
     <signal name="response" return="void" when="last" action="1">
       <param type="MetaCloseDialogResponse"/>
     </signal>
   </interface>
+  <class name="MetaCursor" get-type="meta_cursor_get_type" parents="ClutterCursor,GObject" abstract="1">
+    <property name="backend" type="MetaBackend" flags="234"/>
+    <property name="theme-name" type="gchararray" flags="234" default-value="NULL"/>
+    <property name="size" type="guint" flags="234" default-value="0"/>
+  </class>
   <class name="MetaCursorTracker" get-type="meta_cursor_tracker_get_type" parents="GObject">
     <property name="backend" type="MetaBackend" flags="235"/>
     <signal name="cursor-changed" return="void" when="last">
@@ -801,13 +831,15 @@
     <property name="context" type="MetaContext" flags="235"/>
     <property name="exported" type="gboolean" flags="1073742051" default-value="FALSE"/>
   </class>
+  <interface name="MetaExternalConstraint" get-type="meta_external_constraint_get_type">
+  </interface>
   <interface name="MetaInhibitShortcutsDialog" get-type="meta_inhibit_shortcuts_dialog_get_type">
     <property name="window" type="MetaWindow" flags="235"/>
     <signal name="response" return="void" when="last" action="1">
       <param type="MetaInhibitShortcutsDialogResponse"/>
     </signal>
   </interface>
-  <class name="MetaLaters" get-type="meta_laters_get_type" parents="GObject">
+  <class name="MetaMonitor" get-type="meta_monitor_get_type" parents="GObject">
   </class>
   <class name="MetaMultiTexture" get-type="meta_multi_texture_get_type" parents="GObject">
   </class>
@@ -822,7 +854,7 @@
     <implements name="ClutterAnimatable"/>
     <implements name="AtkImplementorIface"/>
     <implements name="MetaScreenCastWindow"/>
-    <property name="meta-window" type="MetaWindow" flags="11"/>
+    <property name="meta-window" type="MetaWindow" flags="43"/>
     <signal name="first-frame" return="void" when="last">
     </signal>
     <signal name="effects-completed" return="void" when="last">
@@ -852,37 +884,6 @@
     <implements name="ClutterAnimatable"/>
     <implements name="AtkImplementorIface"/>
   </class>
-  <class name="MetaWindowConfig" get-type="meta_window_config_get_type" parents="GObject" final="1">
-    <property name="rect" type="MtkRectangle" flags="227"/>
-    <property name="is-fullscreen" type="gboolean" flags="227" default-value="FALSE"/>
-  </class>
-  <class name="MetaWindowGroup" get-type="meta_window_group_get_type" parents="ClutterActor,GInitiallyUnowned,GObject">
-    <implements name="ClutterAnimatable"/>
-    <implements name="AtkImplementorIface"/>
-    <implements name="MetaCullable"/>
-  </class>
-  <class name="MetaWorkspaceManager" get-type="meta_workspace_manager_get_type" parents="GObject">
-    <property name="layout-columns" type="gint" flags="225" default-value="1"/>
-    <property name="layout-rows" type="gint" flags="225" default-value="-1"/>
-    <property name="n-workspaces" type="gint" flags="1" default-value="1"/>
-    <signal name="showing-desktop-changed" return="void" when="last">
-    </signal>
-    <signal name="workspace-added" return="void" when="last">
-      <param type="gint"/>
-    </signal>
-    <signal name="workspace-removed" return="void" when="last">
-      <param type="gint"/>
-    </signal>
-    <signal name="workspace-switched" return="void" when="last">
-      <param type="gint"/>
-      <param type="gint"/>
-      <param type="MetaMotionDirection"/>
-    </signal>
-    <signal name="workspaces-reordered" return="void" when="last">
-    </signal>
-    <signal name="active-workspace-changed" return="void" when="last">
-    </signal>
-  </class>
   <class name="MetaWaylandClient" get-type="meta_wayland_client_get_type" parents="GObject">
     <signal name="client-destroyed" return="void" when="last">
     </signal>
@@ -910,6 +911,37 @@
     <signal name="pre-state-applied" return="void" when="last">
     </signal>
     <signal name="actor-changed" return="void" when="last">
+    </signal>
+  </class>
+  <class name="MetaWindowConfig" get-type="meta_window_config_get_type" parents="GObject" final="1">
+    <property name="rect" type="MtkRectangle" flags="227"/>
+    <property name="is-fullscreen" type="gboolean" flags="227" default-value="FALSE"/>
+  </class>
+  <class name="MetaWindowGroup" get-type="meta_window_group_get_type" parents="ClutterActor,GInitiallyUnowned,GObject">
+    <implements name="ClutterAnimatable"/>
+    <implements name="AtkImplementorIface"/>
+    <implements name="MetaCullable"/>
+  </class>
+  <class name="MetaWorkspaceManager" get-type="meta_workspace_manager_get_type" parents="GObject">
+    <property name="layout-columns" type="gint" flags="225" default-value="1"/>
+    <property name="layout-rows" type="gint" flags="225" default-value="-1"/>
+    <property name="n-workspaces" type="gint" flags="33" default-value="1"/>
+    <signal name="showing-desktop-changed" return="void" when="last">
+    </signal>
+    <signal name="workspace-added" return="void" when="last">
+      <param type="gint"/>
+    </signal>
+    <signal name="workspace-removed" return="void" when="last">
+      <param type="gint"/>
+    </signal>
+    <signal name="workspace-switched" return="void" when="last">
+      <param type="gint"/>
+      <param type="gint"/>
+      <param type="MetaMotionDirection"/>
+    </signal>
+    <signal name="workspaces-reordered" return="void" when="last">
+    </signal>
+    <signal name="active-workspace-changed" return="void" when="last">
     </signal>
   </class>
   <class name="MetaX11Display" get-type="meta_x11_display_get_type" parents="GObject">
