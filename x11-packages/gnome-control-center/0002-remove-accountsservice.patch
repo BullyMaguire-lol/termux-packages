@@ -1,0 +1,354 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -222,8 +222,6 @@
+ config_h.set('HAVE_GMOBILE', gmobile_dep.found(),
+              description: 'Define to 1 if gmobile is available')
+ 
+-accounts_dep = dependency('accountsservice', version: '>= 26.27.3')
+-
+ colord_dep = dependency('colord', version: '>= 0.1.34')
+ gdk_pixbuf_dep = dependency('gdk-pixbuf-2.0', version: '>= 2.23.0')
+ gio_dep = dependency('gio-2.0')
+diff --git a/panels/keyboard/cc-input-list-box.c b/panels/keyboard/cc-input-list-box.c
+--- a/panels/keyboard/cc-input-list-box.c
++++ b/panels/keyboard/cc-input-list-box.c
+@@ -32,7 +32,6 @@
+ #include "cc-input-source-xkb.h"
+ #include "cc-ui-util.h"
+ 
+-#include <act/act.h>
+ #include "cc-polkit.h"
+ 
+ #ifdef HAVE_IBUS
+@@ -54,7 +53,6 @@
+     gboolean login_auto_apply;
+     GPermission *permission;
+     GDBusProxy *localed;
+-    ActUserManager *user_manager;
+ 
+     GSettings *input_settings;
+     GnomeXkbInfo *xkb_info;
+@@ -682,14 +680,6 @@
+     self->localed = proxy;
+ }
+ 
+-static void
+-user_manager_loaded (CcInputListBox *self)
+-{
+-    gboolean has_multiple_users;
+-    g_object_get (self->user_manager, "has-multiple-users", &has_multiple_users, NULL);
+-    self->login_auto_apply =
+-        !has_multiple_users && (self->permission != NULL) && g_permission_get_allowed (self->permission);
+-}
+ 
+ static void
+ setup_localed_proxy (CcInputListBox *self)
+@@ -708,19 +698,6 @@
+                       "org.freedesktop.locale1", self->cancellable, (GAsyncReadyCallback) localed_proxy_ready, self);
+ }
+ 
+-static void
+-setup_user_manager (CcInputListBox *self)
+-{
+-    gboolean loaded;
+-
+-    self->user_manager = act_user_manager_get_default ();
+-    g_object_get (self->user_manager, "is-loaded", &loaded, NULL);
+-    if (loaded)
+-        user_manager_loaded (self);
+-    else
+-        g_signal_connect_object (self->user_manager, "notify::is-loaded", G_CALLBACK (user_manager_loaded), self,
+-                                 G_CONNECT_SWAPPED);
+-}
+ 
+ static void
+ cc_input_list_box_init (CcInputListBox *self)
+@@ -755,5 +732,4 @@
+     add_input_sources_from_settings (self);
+ 
+     setup_localed_proxy (self);
+-    setup_user_manager (self);
+ }
+diff --git a/panels/keyboard/meson.build b/panels/keyboard/meson.build
+--- a/panels/keyboard/meson.build
++++ b/panels/keyboard/meson.build
+@@ -108,7 +108,6 @@
+ sources += resources_ch
+ 
+ deps = common_deps + [
+-  accounts_dep,
+   keyboard_shortcuts_dep,
+   gnome_desktop_dep,
+ ]
+diff --git a/panels/system/cc-system-panel.c b/panels/system/cc-system-panel.c
+--- a/panels/system/cc-system-panel.c
++++ b/panels/system/cc-system-panel.c
+@@ -33,7 +33,6 @@
+ #include "region/cc-region-page.h"
+ #include "remote-desktop/cc-remote-desktop-page.h"
+ #include "secure-shell/cc-secure-shell-page.h"
+-#include "users/cc-users-page.h"
+ 
+ struct _CcSystemPanel {
+     CcPanel parent_instance;
+@@ -147,7 +146,6 @@
+     g_type_ensure (CC_TYPE_REGION_PAGE);
+     g_type_ensure (CC_TYPE_REMOTE_DESKTOP_PAGE);
+     g_type_ensure (CC_TYPE_SECURE_SHELL_PAGE);
+-    g_type_ensure (CC_TYPE_USERS_PAGE);
+ }
+ 
+ static void
+@@ -168,5 +166,5 @@
+     cc_panel_add_static_subpage (CC_PANEL (self), "datetime", CC_TYPE_DATE_TIME_PAGE);
+     cc_panel_add_static_subpage (CC_PANEL (self), "region", CC_TYPE_REGION_PAGE);
+     cc_panel_add_static_subpage (CC_PANEL (self), "remote-desktop", CC_TYPE_REMOTE_DESKTOP_PAGE);
+-    cc_panel_add_static_subpage (CC_PANEL (self), "users", CC_TYPE_USERS_PAGE);
++    gtk_widget_set_visible (GTK_WIDGET (self->users_row), FALSE);
+ }
+diff --git a/panels/system/meson.build b/panels/system/meson.build
+--- a/panels/system/meson.build
++++ b/panels/system/meson.build
+@@ -49,20 +49,6 @@
+   'remote-desktop/cc-tls-certificate.c',
+   'secure-shell/cc-secure-shell.c',
+   'secure-shell/cc-secure-shell-page.c',
+-  'users/cc-add-user-dialog.c',
+-  'users/cc-avatar-chooser.c',
+-  'users/cc-crop-area.c',
+-  'users/cc-entry-feedback.c',
+-  'users/cc-enterprise-login-dialog.c',
+-  'users/cc-fingerprint-dialog.c',
+-  'users/cc-fingerprint-manager.c',
+-  'users/cc-password-dialog.c',
+-  'users/cc-realm-manager.c',
+-  'users/cc-user-page.c',
+-  'users/cc-users-page.c',
+-  'users/pw-utils.c',
+-  'users/run-passwd.c',
+-  'users/user-utils.c',
+ )
+ 
+ gdesktop_enums_header = files(
+@@ -86,7 +72,6 @@
+ assert(krb_dep.found(), 'kerberos libraries not found in your path')
+ 
+ deps = common_deps + [
+-  accounts_dep,
+   gcr_dep,
+   gdk_pixbuf_dep,
+   gnome_desktop_dep,
+diff --git a/panels/system/region/cc-region-page.c b/panels/system/region/cc-region-page.c
+--- a/panels/system/region/cc-region-page.c
++++ b/panels/system/region/cc-region-page.c
+@@ -34,7 +34,6 @@
+ #include "cc-list-row.h"
+ #include "cc-region-page.h"
+ 
+-#include <act/act.h>
+ #include <errno.h>
+ #include <gio/gdesktopappinfo.h>
+ #include <gio/gio.h>
+@@ -76,8 +75,6 @@
+     GDBusProxy *localed;
+     GDBusProxy *session;
+ 
+-    ActUserManager *user_manager;
+-    ActUser *user;
+     GSettings *locale_settings;
+ 
+     gchar *language;
+@@ -265,7 +262,6 @@
+     if (g_strcmp0 (self->language, self->region) != 0 && self->region[0] != '\0')
+         languages[1] = self->region;
+ 
+-    act_user_set_languages (self->user, languages);
+ }
+ 
+ static void update_user_language_row (CcRegionPage *self);
+@@ -495,8 +491,6 @@
+ {
+     const gchar *language = NULL;
+ 
+-    if (act_user_is_loaded (self->user))
+-        language = act_user_get_language (self->user);
+ 
+     if (language == NULL || *language == '\0')
+         language = setlocale (LC_MESSAGES, NULL);
+@@ -516,11 +510,9 @@
+ static void
+ setup_language_section (CcRegionPage *self)
+ {
+-    self->user = act_user_manager_get_user_by_id (self->user_manager, getuid ());
+-    g_signal_connect_object (self->user, "notify::language", G_CALLBACK (update_language_from_user), self,
+-                             G_CONNECT_SWAPPED);
+-    g_signal_connect_object (self->user, "notify::is-loaded", G_CALLBACK (update_language_from_user), self,
+-                             G_CONNECT_SWAPPED);
++    /* The session language is kept by AccountsService; without it there is
++     * nowhere to store a new one. */
++    gtk_widget_set_visible (GTK_WIDGET (self->language_row), FALSE);
+ 
+     self->locale_settings = g_settings_new (GNOME_SYSTEM_LOCALE_DIR);
+     g_signal_connect_object (self->locale_settings, "changed::" KEY_REGION, G_CALLBACK (update_region_from_setting),
+@@ -560,23 +552,6 @@
+     update_login_region (self);
+ }
+ 
+-static void
+-set_login_button_visibility (CcRegionPage *self)
+-{
+-    gboolean has_multiple_users;
+-    gboolean loaded;
+-
+-    g_object_get (self->user_manager, "is-loaded", &loaded, NULL);
+-    if (!loaded)
+-        return;
+-
+-    g_object_get (self->user_manager, "has-multiple-users", &has_multiple_users, NULL);
+-
+-    self->login_auto_apply = !has_multiple_users && g_permission_get_allowed (self->permission);
+-    gtk_widget_set_visible (self->login_group, !self->login_auto_apply);
+-
+-    g_signal_handlers_disconnect_by_func (self->user_manager, set_login_button_visibility, self);
+-}
+ 
+ /* Callbacks */
+ 
+@@ -647,7 +622,6 @@
+     g_autoptr(GDBusConnection) bus = NULL;
+     g_autoptr(GError) error = NULL;
+     gboolean can_acquire;
+-    gboolean loaded;
+ 
+     self->permission = polkit_permission_new_sync ("org.freedesktop.locale1.set-locale", NULL, NULL, &error);
+     if (self->permission == NULL) {
+@@ -660,12 +634,6 @@
+                       "/org/freedesktop/locale1", "org.freedesktop.locale1", self->cancellable,
+                       (GAsyncReadyCallback) localed_proxy_ready, self);
+ 
+-    g_object_get (self->user_manager, "is-loaded", &loaded, NULL);
+-    if (loaded)
+-        set_login_button_visibility (self);
+-    else
+-        g_signal_connect_object (self->user_manager, "notify::is-loaded", G_CALLBACK (set_login_button_visibility),
+-                                 self, G_CONNECT_SWAPPED);
+ 
+     can_acquire = self->permission
+                   && (g_permission_get_allowed (self->permission) || g_permission_get_can_acquire (self->permission));
+@@ -729,15 +697,6 @@
+ {
+     CcRegionPage *self = CC_REGION_PAGE (object);
+ 
+-    if (self->user_manager) {
+-        g_signal_handlers_disconnect_by_data (self->user_manager, self);
+-        self->user_manager = NULL;
+-    }
+-
+-    if (self->user) {
+-        g_signal_handlers_disconnect_by_data (self->user, self);
+-        self->user = NULL;
+-    }
+ 
+     g_clear_object (&self->permission);
+     g_clear_object (&self->localed);
+@@ -790,7 +749,8 @@
+ 
+     self->cancellable = g_cancellable_new ();
+ 
+-    self->user_manager = act_user_manager_get_default ();
++    /* No login screen settings without AccountsService and GDM. */
++    gtk_widget_set_visible (self->login_group, FALSE);
+ 
+     g_dbus_proxy_new_for_bus (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL, "org.gnome.SessionManager",
+                               "/org/gnome/SessionManager", "org.gnome.SessionManager", self->cancellable,
+diff --git a/panels/system/users/meson.build b/panels/system/users/meson.build
+--- a/panels/system/users/meson.build
++++ b/panels/system/users/meson.build
+@@ -1,13 +1,3 @@
+-desktop = 'gnome-users-panel.desktop'
+-i18n.merge_file(
+-  type: 'desktop',
+-  input: desktop + '.in',
+-  output: desktop,
+-  po_dir: po_dir,
+-  install: true,
+-  install_dir: control_center_desktopdir
+-)
+-
+ ui_sources = files(
+   'cc-add-user-dialog.blp',
+   'cc-avatar-chooser.blp',
+@@ -30,61 +20,6 @@
+   command: [blueprint_compiler, 'batch-compile', '@OUTDIR@', '@CURRENT_SOURCE_DIR@', '@INPUT@']
+ )
+ 
+-image_data = files(
+-  'data/faces/bicycle.jpg',
+-  'data/faces/book.jpg',
+-  'data/faces/calculator.jpg',
+-  'data/faces/cat.jpg',
+-  'data/faces/coffee2.jpg',
+-  'data/faces/flower2.jpg',
+-  'data/faces/gamepad.jpg',
+-  'data/faces/guitar2.jpg',
+-  'data/faces/headphones.jpg',
+-  'data/faces/hummingbird.jpg',
+-  'data/faces/mountain.jpg',
+-  'data/faces/plane.jpg',
+-  'data/faces/surfer.jpg',
+-  'data/faces/tomatoes.jpg',
+-  'data/faces/tree.jpg',
+-)
+-
+-image_dir = join_paths(control_center_datadir, 'pixmaps', 'faces')
+-
+-install_data(
+-  image_data,
+-  install_dir: image_dir
+-)
+-
+-realmd_namespace = 'org.freedesktop.realmd'
+-sources += gnome.gdbus_codegen(
+-  'cc-realm-generated',
+-  'data/' + realmd_namespace + '.xml',
+-  interface_prefix: realmd_namespace + '.',
+-  namespace: 'CcRealm',
+-  object_manager: true,
+-  annotations: ['org.freedesktop.realmd.Realm', 'org.gtk.GDBus.C.Name', 'Common']
+-)
+-
+-sources += gnome.mkenums_simple(
+-  'cc-user-accounts-enum-types',
+-  sources: ['cc-fingerprint-manager.h']
+-)
+-
+-fprintd_namespace = 'net.reactivated.Fprint'
+-sources += gnome.gdbus_codegen(
+-  'cc-fprintd-generated',
+-  sources: [
+-    'data' / fprintd_namespace + '.Manager.xml',
+-    'data' / fprintd_namespace + '.Device.xml',
+-  ],
+-  interface_prefix: fprintd_namespace + '.',
+-  namespace: 'CcFprintd',
+-  autocleanup: 'all',
+-  extra_args: [
+-    '--glib-min-required', glib_dep.version(),
+-  ]
+-)
+-
+ # Kerberos support
+ krb_dep = dependency('krb5', required: false)
+ assert(krb_dep.found(), 'kerberos libraries not found in your path')
+diff --git a/shell/cc-panel-loader.c b/shell/cc-panel-loader.c
+--- a/shell/cc-panel-loader.c
++++ b/shell/cc-panel-loader.c
+@@ -133,7 +133,6 @@
+     { CC_CATEGORY_SYSTEM, "about" },
+     { CC_CATEGORY_SYSTEM, "datetime" },
+     { CC_CATEGORY_SYSTEM, "region" },
+-    { CC_CATEGORY_SYSTEM, "users" },
+ };
+ static CcSubpageLoaderVtable *subpages_vtable = default_subpages;
+ static gsize supages_vtable_len = G_N_ELEMENTS (default_subpages);

@@ -1,0 +1,77 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -335,27 +335,9 @@
+ config_h.set('HAVE_SSH_SOCKET_ACTIVATION', ssh_socket_activation,
+              description: 'Whether SSH socket activation is enabled')
+ 
+-if host_is_linux_not_s390
+-  # gnome-bluetooth
+-  gnome_bluetooth_dep = dependency('gnome-bluetooth-ui-3.0')
+-
+-  libwacom_dep = dependency('libwacom', version: '>= 1.4')
+-
+-  wacom_deps = [
+-    libwacom_dep,
+-  ]
+-else
+-  message('Bluetooth and Wacom panels will not be built (no USB support on this platform)')
++if not host_is_linux_not_s390
+   message('Thunderbolt panel will not be built (not supported on this platform)')
+ endif
+-config_h.set('BUILD_BLUETOOTH', host_is_linux_not_s390,
+-             description: 'Define to 1 to build the Bluetooth panel')
+-config_h.set('HAVE_BLUETOOTH', host_is_linux_not_s390,
+-             description: 'Define to 1 if bluetooth support is available')
+-config_h.set('BUILD_WACOM', host_is_linux_not_s390,
+-             description: 'Define to 1 to build the Wacom panel')
+-config_h.set('HAVE_WACOM', host_is_linux_not_s390,
+-             description: 'Define to 1 if Wacom is supportted')
+ config_h.set('BUILD_THUNDERBOLT', host_is_linux_not_s390,
+              description: 'Define to 1 to build the Thunderbolt panel')
+ 
+@@ -408,14 +390,6 @@
+   bool_yn: true,
+ )
+ 
+-summary({
+-    'GNOME Bluetooth': host_is_linux_not_s390,
+-    'Wacom': host_is_linux_not_s390,
+-  },
+-  section: 'Dependencies',
+-  bool_yn: true,
+-)
+-
+ summary({
+     'IBus': enable_ibus,
+     'Snap': enable_snap,
+diff --git a/panels/meson.build b/panels/meson.build
+--- a/panels/meson.build
++++ b/panels/meson.build
+@@ -24,13 +24,6 @@
+   'wellbeing',
+ ]
+ 
+-if host_is_linux_not_s390
+-  panels += [
+-    'bluetooth',
+-    'wacom'
+-  ]
+-endif
+-
+ panels_list = []
+ panels_libs = []
+ foreach cappletname: dependent_panels + panels
+diff --git a/shell/meson.build b/shell/meson.build
+--- a/shell/meson.build
++++ b/shell/meson.build
+@@ -120,9 +120,6 @@
+   libshell_dep,
+ ]
+ 
+-if host_is_linux_not_s390
+-  shell_deps += wacom_deps
+-endif
+ 
+ executable(
+   meson.project_name(),

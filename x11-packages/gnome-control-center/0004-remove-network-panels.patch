@@ -1,0 +1,77 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -228,7 +228,6 @@
+ glib_dep = dependency('glib-2.0', version: '>= 2.76.6')
+ gnome_desktop_dep = dependency('gnome-desktop-4', version: '>= 51.alpha')
+ gnome_bg_dep = dependency('gnome-bg-4')
+-gnome_qr_gtk_dep = dependency('gnome-qr-gtk-4')
+ gnome_settings_dep = dependency('gnome-settings-daemon', version: '>= 48.rc', fallback: 'gsd')
+ goa_dep = dependency('goa-1.0', version: goa_req_version, fallback: 'goa')
+ gsettings_desktop_dep = dependency('gsettings-desktop-schemas', version: '>= 51.beta')
+@@ -336,26 +335,6 @@
+ config_h.set('HAVE_SSH_SOCKET_ACTIVATION', ssh_socket_activation,
+              description: 'Whether SSH socket activation is enabled')
+ 
+-if host_is_linux
+-  # ModemManager
+-  mm_dep =  dependency('mm-glib', version: '>= 0.7')
+-  # NetworkManager
+-  network_manager_deps = [
+-    dependency('libnm', version: '>= 1.52.0'),
+-    dependency('libnma-gtk4', version: '>= 1.10.2'),
+-    gnome_qr_gtk_dep,
+-    mm_dep,
+-  ]
+-endif
+-config_h.set('BUILD_NETWORK', host_is_linux,
+-             description: 'Define to 1 to build the Network panel')
+-config_h.set('HAVE_NETWORK_MANAGER', host_is_linux,
+-             description: 'Define to 1 if NetworkManager is available')
+-config_h.set('BUILD_WWAN', host_is_linux,
+-             description: 'Define to 1 to build the WWan panel')
+-config_h.set('HAVE_WWAN', host_is_linux,
+-             description: 'Define to 1 if WWan is available')
+-
+ if host_is_linux_not_s390
+   # gnome-bluetooth
+   gnome_bluetooth_dep = dependency('gnome-bluetooth-ui-3.0')
+@@ -431,7 +410,6 @@
+ 
+ summary({
+     'GNOME Bluetooth': host_is_linux_not_s390,
+-    'NetworkManager': host_is_linux,
+     'Wacom': host_is_linux_not_s390,
+   },
+   section: 'Dependencies',
+diff --git a/panels/applications/meson.build b/panels/applications/meson.build
+--- a/panels/applications/meson.build
++++ b/panels/applications/meson.build
+@@ -62,10 +62,6 @@
+ 
+ deps = common_deps + [keyboard_shortcuts_dep]
+ 
+-if host_is_linux
+-  deps += mm_dep
+-endif
+-
+ if enable_snap
+   deps += [ json_glib_dep, libsoup_dep ]
+   sources += [ 'cc-snap-row.c', 'cc-snapd-client.c' ]
+diff --git a/panels/meson.build b/panels/meson.build
+--- a/panels/meson.build
++++ b/panels/meson.build
+@@ -22,13 +22,8 @@
+   'system',
+   'universal-access',
+   'wellbeing',
+-  'wwan',
+ ]
+ 
+-if host_is_linux
+-  panels += ['network']
+-endif
+-
+ if host_is_linux_not_s390
+   panels += [
+     'bluetooth',

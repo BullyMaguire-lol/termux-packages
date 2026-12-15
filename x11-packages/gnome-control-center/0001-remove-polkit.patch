@@ -1,0 +1,413 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -255,15 +255,6 @@
+   gtk_dep,
+ ]
+ 
+-polkit_gobject_dep = dependency('polkit-gobject-1', version: '>= 0.103')
+-# Also verify that polkit ITS files exist:
+-# https://gitlab.gnome.org/GNOME/gnome-control-center/-/issues/491
+-polkit_files = [ 'gettext/its/polkit.its', 'gettext/its/polkit.loc' ]
+-foreach polkit_file: polkit_files
+-  r = run_command('build-aux/meson/find_xdg_file.py', polkit_file, check: true)
+-  assert(r.returncode() == 0, 'ITS support missing from polkit, please upgrade or contact your distribution')
+-endforeach
+-
+ # Localisation API
+ if cc.has_header_symbol('langinfo.h', '_NL_TIME_FIRST_WEEKDAY')
+   config_h.set('HAVE__NL_TIME_FIRST_WEEKDAY', 1,
+diff --git a/panels/common/cc-hostname-entry.c b/panels/common/cc-hostname-entry.c
+--- a/panels/common/cc-hostname-entry.c
++++ b/panels/common/cc-hostname-entry.c
+@@ -23,7 +23,7 @@
+ #include "cc-hostname.h"
+ #include "hostname-helper.h"
+ 
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ struct _CcHostnameEntry {
+     AdwEntryRow parent;
+diff --git a/panels/common/cc-polkit.h b/panels/common/cc-polkit.h
+new file mode 100644
+--- /dev/null
++++ b/panels/common/cc-polkit.h
+@@ -0,0 +1,37 @@
++/*
++ * Termux has no polkit authority. Fail the way polkit does when none is
++ * running, so the panels keep their settings locked.
++ */
++
++#pragma once
++
++#include <gio/gio.h>
++
++static inline GPermission *
++polkit_permission_new_sync (const gchar   *action_id,
++                            gpointer       subject,
++                            GCancellable  *cancellable,
++                            GError       **error)
++{
++    g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED, "polkit is not available");
++    return NULL;
++}
++
++static inline void
++polkit_permission_new (const gchar         *action_id,
++                       gpointer             subject,
++                       GCancellable        *cancellable,
++                       GAsyncReadyCallback  callback,
++                       gpointer             user_data)
++{
++    g_autoptr(GTask) task = g_task_new (NULL, cancellable, callback, user_data);
++
++    g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED, "polkit is not available");
++}
++
++static inline GPermission *
++polkit_permission_new_finish (GAsyncResult  *res,
++                              GError       **error)
++{
++    return g_task_propagate_pointer (G_TASK (res), error);
++}
+diff --git a/panels/common/meson.build b/panels/common/meson.build
+--- a/panels/common/meson.build
++++ b/panels/common/meson.build
+@@ -60,7 +60,7 @@
+   'widgets',
+   sources: sources,
+   include_directories: top_inc,
+-  dependencies: common_deps + [ generates_sources_dep, polkit_gobject_dep ]
++  dependencies: common_deps + [ generates_sources_dep ]
+ )
+ libwidgets_dep = declare_dependency(
+   include_directories: common_inc,
+@@ -133,12 +133,3 @@
+   include_directories: common_inc,
+   link_with: libdevice
+ )
+-
+-polkit_conf = configuration_data()
+-polkit_conf.set('PRIVILEGED_GROUP', get_option('privileged_group'))
+-configure_file(
+-  input: 'gnome-control-center.rules.in',
+-  output: 'gnome-control-center.rules',
+-  configuration: polkit_conf,
+-  install_dir: join_paths(control_center_datadir, 'polkit-1', 'rules.d')
+-)
+diff --git a/panels/keyboard/cc-input-list-box.c b/panels/keyboard/cc-input-list-box.c
+--- a/panels/keyboard/cc-input-list-box.c
++++ b/panels/keyboard/cc-input-list-box.c
+@@ -33,7 +33,7 @@
+ #include "cc-ui-util.h"
+ 
+ #include <act/act.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ #ifdef HAVE_IBUS
+ #include <ibus.h>
+diff --git a/panels/keyboard/meson.build b/panels/keyboard/meson.build
+--- a/panels/keyboard/meson.build
++++ b/panels/keyboard/meson.build
+@@ -111,7 +111,6 @@
+   accounts_dep,
+   keyboard_shortcuts_dep,
+   gnome_desktop_dep,
+-  polkit_gobject_dep,
+ ]
+ 
+ if enable_ibus
+diff --git a/panels/network/meson.build b/panels/network/meson.build
+--- a/panels/network/meson.build
++++ b/panels/network/meson.build
+@@ -1,5 +1,4 @@
+ deps = common_deps + network_manager_deps + [
+-  polkit_gobject_dep,
+   dependency('gmodule-2.0')
+ ]
+ 
+diff --git a/panels/network/net-device-wifi.c b/panels/network/net-device-wifi.c
+--- a/panels/network/net-device-wifi.c
++++ b/panels/network/net-device-wifi.c
+@@ -27,7 +27,7 @@
+ #include <netinet/ether.h>
+ 
+ #include <NetworkManager.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ #include "cc-hostname.h"
+ #include "cc-list-row.h"
+diff --git a/panels/printers/cc-printers-panel.c b/panels/printers/cc-printers-panel.c
+--- a/panels/printers/cc-printers-panel.c
++++ b/panels/printers/cc-printers-panel.c
+@@ -27,7 +27,7 @@
+ #include <gdesktop-enums.h>
+ #include <glib/gi18n-lib.h>
+ #include <glib/gstdio.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ #include <string.h>
+ 
+ #include <cups/cups.h>
+diff --git a/panels/printers/meson.build b/panels/printers/meson.build
+--- a/panels/printers/meson.build
++++ b/panels/printers/meson.build
+@@ -63,7 +63,6 @@
+ deps = common_deps + [
+   cups_dep,
+   m_dep,
+-  polkit_gobject_dep,
+ ]
+ 
+ samba_dep = dependency('smbclient', required: false)
+diff --git a/panels/privacy/bolt/cc-bolt-page.c b/panels/privacy/bolt/cc-bolt-page.c
+--- a/panels/privacy/bolt/cc-bolt-page.c
++++ b/panels/privacy/bolt/cc-bolt-page.c
+@@ -20,7 +20,7 @@
+ #include <config.h>
+ 
+ #include <glib/gi18n.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ #include "cc-bolt-device-dialog.h"
+ #include "cc-bolt-device-entry.h"
+diff --git a/panels/privacy/meson.build b/panels/privacy/meson.build
+--- a/panels/privacy/meson.build
++++ b/panels/privacy/meson.build
+@@ -93,7 +93,6 @@
+ ]
+ 
+ deps = deps + [
+-  polkit_gobject_dep,
+   m_dep,
+ ]
+ 
+diff --git a/panels/sharing/meson.build b/panels/sharing/meson.build
+--- a/panels/sharing/meson.build
++++ b/panels/sharing/meson.build
+@@ -62,7 +62,6 @@
+   include_directories: [ top_inc, common_inc ],
+   dependencies: [
+     common_deps,
+-    polkit_gobject_dep,
+   ],
+   c_args: cflags
+ )
+diff --git a/panels/system/datetime/cc-datetime-page.c b/panels/system/datetime/cc-datetime-page.c
+--- a/panels/system/datetime/cc-datetime-page.c
++++ b/panels/system/datetime/cc-datetime-page.c
+@@ -44,7 +44,7 @@
+ #include <glib/gi18n.h>
+ #include <libgnome-desktop/gnome-languages.h>
+ #include <libgnome-desktop/gnome-wall-clock.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ /* FIXME: This should be "Etc/GMT" instead */
+ #define DEFAULT_TZ "Europe/London"
+diff --git a/panels/system/datetime/meson.build b/panels/system/datetime/meson.build
+--- a/panels/system/datetime/meson.build
++++ b/panels/system/datetime/meson.build
+@@ -26,16 +26,6 @@
+   command: [blueprint_compiler, 'batch-compile', '@OUTDIR@', '@CURRENT_SOURCE_DIR@', '@INPUT@']
+ )
+ 
+-polkit = 'org.gnome.controlcenter.@0@.policy'.format(cappletname)
+-
+-i18n.merge_file(
+-  input: polkit + '.in',
+-  output: polkit,
+-  po_dir: po_dir,
+-  install: true,
+-  install_dir: join_paths(control_center_datadir, 'polkit-1', 'actions')
+-)
+-
+ gdbus = 'timedated'
+ gdbus_iface_xml = gdbus + '1-interface.xml'
+ 
+diff --git a/panels/system/meson.build b/panels/system/meson.build
+--- a/panels/system/meson.build
++++ b/panels/system/meson.build
+@@ -10,15 +10,6 @@
+   install_dir: control_center_desktopdir
+ )
+ 
+-polkit = 'org.gnome.controlcenter.user-accounts.policy'.format(cappletname)
+-i18n.merge_file(
+-  input: 'users/' + polkit + '.in',
+-  output: polkit,
+-  po_dir: po_dir,
+-  install: true,
+-  install_dir: join_paths(control_center_datadir, 'polkit-1', 'actions')
+-)
+-
+ ui_sources = files(
+   'cc-system-panel.blp',
+ )
+@@ -105,7 +96,6 @@
+   liblanguage_dep,
+   libsecret_dep,
+   krb_dep,
+-  polkit_gobject_dep,
+   pwquality_dep,
+   udisks2,
+ ]
+diff --git a/panels/system/region/cc-region-page.c b/panels/system/region/cc-region-page.c
+--- a/panels/system/region/cc-region-page.c
++++ b/panels/system/region/cc-region-page.c
+@@ -46,7 +46,7 @@
+ #include <libgnome-desktop/gnome-xkb-info.h>
+ 
+ #include <locale.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ #define GNOME_SYSTEM_LOCALE_DIR "org.gnome.system.locale"
+ #define KEY_REGION "region"
+diff --git a/panels/system/remote-desktop/cc-remote-login-page.c b/panels/system/remote-desktop/cc-remote-login-page.c
+--- a/panels/system/remote-desktop/cc-remote-login-page.c
++++ b/panels/system/remote-desktop/cc-remote-login-page.c
+@@ -23,7 +23,7 @@
+ #include <fcntl.h>
+ #include <glib/gi18n.h>
+ #include <glib/gstdio.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ #include <stdio.h>
+ 
+ #include "cc-encryption-fingerprint-dialog.h"
+diff --git a/panels/system/remote-desktop/meson.build b/panels/system/remote-desktop/meson.build
+--- a/panels/system/remote-desktop/meson.build
++++ b/panels/system/remote-desktop/meson.build
+@@ -23,21 +23,3 @@
+   output: ui_compiled,
+   command: [blueprint_compiler, 'batch-compile', '@OUTDIR@', '@CURRENT_SOURCE_DIR@', '@INPUT@']
+ )
+-
+-polkit_conf = configuration_data()
+-polkit_conf.set('libexecdir', control_center_libexecdir)
+-polkit = 'org.gnome.controlcenter.remote-session-helper.policy'
+-
+-polkit_in = configure_file(
+-  input: polkit + '.in.in',
+-  output: polkit + '.in',
+-  configuration: polkit_conf
+-)
+-
+-i18n.merge_file(
+-  input: polkit_in,
+-  output: polkit,
+-  po_dir: po_dir,
+-  install: true,
+-  install_dir: join_paths(control_center_datadir, 'polkit-1', 'actions')
+-)
+diff --git a/panels/system/secure-shell/cc-secure-shell.c b/panels/system/secure-shell/cc-secure-shell.c
+--- a/panels/system/secure-shell/cc-secure-shell.c
++++ b/panels/system/secure-shell/cc-secure-shell.c
+@@ -24,7 +24,7 @@
+ #include "cc-systemd-service.h"
+ 
+ #include <gio/gio.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ #ifndef SSHD_SERVICE
+ #define SSHD_SERVICE "sshd.service"
+diff --git a/panels/system/secure-shell/meson.build b/panels/system/secure-shell/meson.build
+--- a/panels/system/secure-shell/meson.build
++++ b/panels/system/secure-shell/meson.build
+@@ -1,7 +1,3 @@
+-polkit_conf = configuration_data()
+-polkit_conf.set('libexecdir', control_center_libexecdir)
+-polkit = 'org.gnome.controlcenter.remote-login-helper.policy'
+-
+ ui_sources = files(
+   'cc-secure-shell-page.blp',
+ )
+@@ -16,17 +12,3 @@
+   output: ui_compiled,
+   command: [blueprint_compiler, 'batch-compile', '@OUTDIR@', '@CURRENT_SOURCE_DIR@', '@INPUT@']
+ )
+-
+-polkit_in = configure_file(
+-  input: polkit + '.in.in',
+-  output: polkit + '.in',
+-  configuration: polkit_conf
+-) 
+-   
+-i18n.merge_file(
+-  input: polkit_in,
+-  output: polkit,
+-  po_dir: po_dir,
+-  install: true,
+-  install_dir: join_paths(control_center_datadir, 'polkit-1', 'actions')
+-) 
+diff --git a/panels/system/users/cc-user-page.h b/panels/system/users/cc-user-page.h
+--- a/panels/system/users/cc-user-page.h
++++ b/panels/system/users/cc-user-page.h
+@@ -26,7 +26,7 @@
+ 
+ #include <act/act.h>
+ #include <adwaita.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ G_BEGIN_DECLS
+ 
+diff --git a/panels/system/users/cc-users-page.c b/panels/system/users/cc-users-page.c
+--- a/panels/system/users/cc-users-page.c
++++ b/panels/system/users/cc-users-page.c
+@@ -44,7 +44,7 @@
+ #include <glib/gi18n.h>
+ #include <gtk/gtk.h>
+ #include <locale.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ 
+ #define USER_ACCOUNTS_PERMISSION "org.gnome.controlcenter.user-accounts.administration"
+ 
+diff --git a/panels/system/users/meson.build b/panels/system/users/meson.build
+--- a/panels/system/users/meson.build
++++ b/panels/system/users/meson.build
+@@ -55,15 +55,6 @@
+   install_dir: image_dir
+ )
+ 
+-polkit = 'org.gnome.controlcenter.user-accounts.policy'
+-i18n.merge_file(
+-  input: polkit + '.in',
+-  output: polkit,
+-  po_dir: po_dir,
+-  install: true,
+-  install_dir: join_paths(control_center_datadir, 'polkit-1', 'actions')
+-)
+-
+ realmd_namespace = 'org.freedesktop.realmd'
+ sources += gnome.gdbus_codegen(
+   'cc-realm-generated',
+diff --git a/panels/wwan/cc-wwan-device.c b/panels/wwan/cc-wwan-device.c
+--- a/panels/wwan/cc-wwan-device.c
++++ b/panels/wwan/cc-wwan-device.c
+@@ -30,7 +30,7 @@
+ #endif
+ 
+ #include <glib/gi18n.h>
+-#include <polkit/polkit.h>
++#include "cc-polkit.h"
+ #if defined(HAVE_NETWORK_MANAGER) && defined(BUILD_NETWORK)
+ #include <NetworkManager.h>
+ #include <nma-mobile-providers.h>
+diff --git a/panels/wwan/meson.build b/panels/wwan/meson.build
+--- a/panels/wwan/meson.build
++++ b/panels/wwan/meson.build
+@@ -1,5 +1,5 @@
+ 
+-deps = common_deps + network_manager_deps + [gcr_dep, polkit_gobject_dep]
++deps = common_deps + network_manager_deps + [gcr_dep]
+ panels_list += cappletname
+ desktop = 'gnome-@0@-panel.desktop'.format(cappletname)
+ 

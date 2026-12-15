@@ -1,0 +1,26 @@
+diff --git a/panels/system/about/cc-about-page.c b/panels/system/about/cc-about-page.c
+--- a/panels/system/about/cc-about-page.c
++++ b/panels/system/about/cc-about-page.c
+@@ -179,19 +179,13 @@ get_renderer_from_helper (const char **env)
+ {
+     int status;
+     char *argv[] = { LIBEXECDIR "/gnome-control-center-print-renderer", NULL };
+-    g_auto(GStrv) envp = NULL;
++    /* Keep the whole environment, the GPU may only be reachable through
++     * LD_PRELOAD and friends on Termux */
++    g_auto(GStrv) envp = g_get_environ ();
+     g_autofree char *renderer = NULL;
+     g_autoptr(GError) error = NULL;
+-    /* Environment variables that are needed to run the helper on X11 and Wayland */
+-    static const char *env_vars[] = { "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR" };
+     guint i;
+ 
+-    for (i = 0; i < G_N_ELEMENTS (env_vars); i++) {
+-        const char *value = g_getenv (env_vars[i]);
+-        if (value)
+-            envp = g_environ_setenv (envp, env_vars[i], value, TRUE);
+-    }
+-
+     g_debug ("About to launch '%s'", argv[0]);
+ 
+     if (env != NULL) {

@@ -1,0 +1,41 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -229,7 +229,6 @@
+ gnome_desktop_dep = dependency('gnome-desktop-4', version: '>= 51.alpha')
+ gnome_bg_dep = dependency('gnome-bg-4')
+ gnome_settings_dep = dependency('gnome-settings-daemon', version: '>= 48.rc', fallback: 'gsd')
+-goa_dep = dependency('goa-1.0', version: goa_req_version, fallback: 'goa')
+ gsettings_desktop_dep = dependency('gsettings-desktop-schemas', version: '>= 51.beta')
+ libxml_dep = dependency('libxml-2.0')
+ pulse_dep = dependency('libpulse', version: pulse_req_version)
+diff --git a/panels/meson.build b/panels/meson.build
+--- a/panels/meson.build
++++ b/panels/meson.build
+@@ -12,7 +12,6 @@
+   'mouse',
+   'multitasking',
+   'notifications',
+-  'online-accounts',
+   'power',
+   'printers',
+   'privacy',
+diff --git a/shell/cc-panel-loader.c b/shell/cc-panel-loader.c
+--- a/shell/cc-panel-loader.c
++++ b/shell/cc-panel-loader.c
+@@ -47,7 +47,6 @@
+ extern GType cc_wifi_panel_get_type (void);
+ #endif /* BUILD_NETWORK */
+ extern GType cc_notifications_panel_get_type (void);
+-extern GType cc_online_accounts_panel_get_type (void);
+ extern GType cc_power_panel_get_type (void);
+ extern GType cc_printers_panel_get_type (void);
+ extern GType cc_privacy_panel_get_type (void);
+@@ -100,7 +99,6 @@
+     PANEL_TYPE ("wifi", cc_wifi_panel_get_type, cc_wifi_panel_static_init_func),
+ #endif
+     PANEL_TYPE ("notifications", cc_notifications_panel_get_type, NULL),
+-    PANEL_TYPE ("online-accounts", cc_online_accounts_panel_get_type, NULL),
+     PANEL_TYPE ("power", cc_power_panel_get_type, NULL),
+     PANEL_TYPE ("printers", cc_printers_panel_get_type, NULL),
+     PANEL_TYPE ("privacy", cc_privacy_panel_get_type, NULL),
