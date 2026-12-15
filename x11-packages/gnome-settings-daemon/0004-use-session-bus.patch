@@ -1,0 +1,48 @@
+diff --git a/plugins/power/gsd-power-manager.c b/plugins/power/gsd-power-manager.c
+--- a/plugins/power/gsd-power-manager.c
++++ b/plugins/power/gsd-power-manager.c
+@@ -3063,7 +3063,7 @@ iio_proxy_appeared_cb (GDBusConnection *connection,
+ {
+         GsdPowerManager *manager = GSD_POWER_MANAGER (user_data);
+         manager->iio_proxy =
+-                g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
++                g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION,
+                                                0,
+                                                NULL,
+                                                "net.hadess.SensorProxy",
+@@ -3112,7 +3112,7 @@ gsd_power_manager_initable_init (GInitable     *initable,
+         /* Set up the logind proxy */
+         if (manager->logind_proxy == NULL) {
+                 manager->logind_proxy =
+-                        g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
++                        g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SESSION,
+                                                        0,
+                                                        NULL,
+                                                        SYSTEMD_DBUS_NAME,
+@@ -3167,7 +3167,7 @@ gsd_power_manager_startup (GApplication *app)
+ 
+         /* setup ambient light support */
+         manager->iio_proxy_watch_id =
+-                g_bus_watch_name (G_BUS_TYPE_SYSTEM,
++                g_bus_watch_name (G_BUS_TYPE_SESSION,
+                                   "net.hadess.SensorProxy",
+                                   G_BUS_NAME_WATCHER_FLAGS_NONE,
+                                   iio_proxy_appeared_cb,
+@@ -3219,7 +3219,7 @@ gsd_power_manager_startup (GApplication *app)
+                           G_CALLBACK (up_client_on_battery_cb), manager);
+ 
+         /* connect to power-profiles-daemon */
+-        g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
++        g_dbus_proxy_new_for_bus (G_BUS_TYPE_SESSION,
+                                   G_DBUS_PROXY_FLAGS_NONE,
+                                   NULL,
+                                   PPD_DBUS_NAME,
+@@ -3231,7 +3231,7 @@ gsd_power_manager_startup (GApplication *app)
+ 
+         /* connect to UPower for keyboard backlight control */
+         manager->kbd_brightness_now = -1;
+-        g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
++        g_dbus_proxy_new_for_bus (G_BUS_TYPE_SESSION,
+                                   G_DBUS_PROXY_FLAGS_DO_NOT_LOAD_PROPERTIES,
+                                   NULL,
+                                   UPOWER_DBUS_NAME,

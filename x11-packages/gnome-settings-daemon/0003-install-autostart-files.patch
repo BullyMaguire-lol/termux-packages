@@ -1,0 +1,68 @@
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -37,6 +37,8 @@ gsd_pkglibdir = join_paths(gsd_libdir, gsd_api_name)
+ 
+ gsd_schemadir = join_paths(gsd_datadir, 'glib-2.0', 'schemas')
+ 
++gsd_xdg_autostart = join_paths(gsd_sysconfdir, 'xdg', 'autostart')
++
+ gsd_3_0_api_name = '@0@-@1@'.format(meson.project_name(), '3.0')
+ gsd_gtk_modules_directory = join_paths(gsd_libdir, gsd_3_0_api_name, 'gtk-modules')
+ 
+diff --git a/plugins/meson.build b/plugins/meson.build
+--- a/plugins/meson.build
++++ b/plugins/meson.build
+@@ -88,6 +88,25 @@ foreach plugin: all_plugins
+         '-DPLUGIN_DBUS_NAME="@0@"'.format(plugin_dbus_name),
+     ] + plugins_cflags
+ 
++    # gnome-session 48 starts the plugins from these, there is no systemd
++    if disabled_plugins.contains(plugin_name)
++        desktop_in_file = files('org.gnome.SettingsDaemon.Dummy.desktop.in')
++    else
++        desktop_in_file = files('org.gnome.SettingsDaemon.Real.desktop.in')
++    endif
++
++    desktop_conf = configuration_data()
++    desktop_conf.set('libexecdir', gsd_libexecdir)
++    desktop_conf.set('systemd_hidden', enable_systemd ? 'true' : 'false')
++    desktop_conf.set('pluginname', plugin_name)
++    desktop_conf.set('description', plugin_description)
++    configure_file(
++        input: desktop_in_file,
++        output: 'org.gnome.SettingsDaemon.@0@.desktop'.format(plugin_name_case),
++        configuration: desktop_conf,
++        install_dir: gsd_xdg_autostart
++    )
++
+     if not disabled_plugins.contains(plugin_name)
+         user_target = 'org.gnome.SettingsDaemon.@0@.target'.format(plugin_name_case)
+         user_service = 'org.gnome.SettingsDaemon.@0@.service'.format(plugin_name_case)
+diff --git a/plugins/org.gnome.SettingsDaemon.Dummy.desktop.in b/plugins/org.gnome.SettingsDaemon.Dummy.desktop.in
+new file mode 100644
+--- /dev/null
++++ b/plugins/org.gnome.SettingsDaemon.Dummy.desktop.in
+@@ -0,0 +1,7 @@
++[Desktop Entry]
++Type=Application
++Name=GNOME Settings Daemon's @pluginname@ dummy autostart file
++Exec=false
++OnlyShowIn=GNOME;
++NoDisplay=true
++Hidden=true
+diff --git a/plugins/org.gnome.SettingsDaemon.Real.desktop.in b/plugins/org.gnome.SettingsDaemon.Real.desktop.in
+new file mode 100644
+--- /dev/null
++++ b/plugins/org.gnome.SettingsDaemon.Real.desktop.in
+@@ -0,0 +1,10 @@
++[Desktop Entry]
++Type=Application
++Name=@description@
++Exec=@libexecdir@/gsd-@pluginname@
++OnlyShowIn=GNOME;
++NoDisplay=true
++X-GNOME-Autostart-Phase=Initialization
++X-GNOME-Autostart-Notify=true
++X-GNOME-AutoRestart=true
++X-GNOME-HiddenUnderSystemd=@systemd_hidden@
