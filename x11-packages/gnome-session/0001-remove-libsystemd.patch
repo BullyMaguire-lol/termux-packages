@@ -1,0 +1,267 @@
+diff --git a/gnome-session/gsm-autostart-app.c b/gnome-session/gsm-autostart-app.c
+--- a/gnome-session/gsm-autostart-app.c
++++ b/gnome-session/gsm-autostart-app.c
+@@ -31,9 +31,6 @@
+ #define GNOME_DESKTOP_USE_UNSTABLE_API
+ #include <libgnome-desktop/gnome-systemd.h>
+ 
+-#include <systemd/sd-journal.h>
+-#include <systemd/sd-daemon.h>
+-
+ #include "gsm-autostart-app.h"
+ #include "gsm-util.h"
+ 
+@@ -957,33 +954,6 @@ app_launched (GAppLaunchContext *ctx,
+                                    NULL, NULL, NULL);
+ }
+ 
+-static void
+-on_child_setup (GsmAutostartApp *app)
+-{
+-        GsmAutostartAppPrivate *priv = gsm_autostart_app_get_instance_private (app);
+-        int standard_output, standard_error;
+-
+-        /* The FALSE means programs aren't expected to prefix each
+-         * line with <n> prefix to specify priority.
+-         */
+-        standard_output = sd_journal_stream_fd (priv->desktop_id,
+-                                                LOG_INFO,
+-                                                FALSE);
+-        standard_error = sd_journal_stream_fd (priv->desktop_id,
+-                                               LOG_WARNING,
+-                                               FALSE);
+-
+-        if (standard_output >= 0) {
+-                dup2 (standard_output, STDOUT_FILENO);
+-                close (standard_output);
+-        }
+-
+-        if (standard_error >= 0) {
+-                dup2 (standard_error, STDERR_FILENO);
+-                close (standard_error);
+-        }
+-}
+-
+ static gboolean
+ autostart_app_start_spawn (GsmAutostartApp *app,
+                            GError         **error)
+@@ -996,8 +966,6 @@ autostart_app_start_spawn (GsmAutostartApp *app,
+         const char * const *child_environment;
+         int i;
+         GAppLaunchContext *ctx;
+-        GSpawnChildSetupFunc child_setup_func = NULL;
+-        gpointer             child_setup_data = NULL;
+         guint handler;
+ 
+         startup_id = gsm_app_peek_startup_id (GSM_APP (app));
+@@ -1033,17 +1001,12 @@ autostart_app_start_spawn (GsmAutostartApp *app,
+                 g_app_launch_context_setenv (ctx, "DESKTOP_AUTOSTART_ID", startup_id);
+         }
+ 
+-        if (sd_booted () > 0) {
+-                child_setup_func = (GSpawnChildSetupFunc) on_child_setup;
+-                child_setup_data = app;
+-        }
+-
+         handler = g_signal_connect (ctx, "launched", G_CALLBACK (app_launched), app);
+         success = g_desktop_app_info_launch_uris_as_manager (priv->app_info,
+                                                              NULL,
+                                                              ctx,
+                                                              G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_SEARCH_PATH,
+-                                                             child_setup_func, child_setup_data,
++                                                             NULL, NULL,
+                                                              NULL, NULL,
+                                                              &local_error);
+         g_signal_handler_disconnect (ctx, handler);
+diff --git a/gnome-session/gsm-manager.c b/gnome-session/gsm-manager.c
+--- a/gnome-session/gsm-manager.c
++++ b/gnome-session/gsm-manager.c
+@@ -40,10 +40,6 @@
+ #include "gsm-manager.h"
+ #include "org.gnome.SessionManager.h"
+ 
+-#include <systemd/sd-journal.h>
+-
+-#include <systemd/sd-daemon.h>
+-
+ #include "gsm-store.h"
+ #include "gsm-inhibitor.h"
+ #include "gsm-presence.h"
+@@ -65,10 +61,6 @@
+ #include "gsm-shell-extensions.h"
+ #include "gsm-fail-whale.h"
+ 
+-/* UUIDs for log messages */
+-#define GSM_MANAGER_STARTUP_SUCCEEDED_MSGID     "0ce153587afa4095832d233c17a88001"
+-#define GSM_MANAGER_UNRECOVERABLE_FAILURE_MSGID "10dd2dc188b54a5e98970f56499d1f73"
+-
+ #define GSM_MANAGER_DBUS_PATH "/org/gnome/SessionManager"
+ #define GSM_MANAGER_DBUS_NAME "org.gnome.SessionManager"
+ #define GSM_MANAGER_DBUS_IFACE "org.gnome.SessionManager"
+@@ -280,11 +272,6 @@ on_required_app_failure (GsmManager  *manager,
+                 allow_logout = !_log_out_is_locked_down (manager);
+         }
+ 
+-        sd_journal_send ("MESSAGE_ID=%s", GSM_MANAGER_UNRECOVERABLE_FAILURE_MSGID,
+-                         "PRIORITY=%d", 3,
+-                         "MESSAGE=Unrecoverable failure in required component %s", app_id,
+-                         NULL);
+-
+         gsm_fail_whale_dialog_we_failed (FALSE,
+                                          allow_logout,
+                                          extensions);
+@@ -308,11 +295,6 @@ on_display_server_failure (GsmManager *manager,
+                 extensions = NULL;
+         }
+ 
+-        sd_journal_send ("MESSAGE_ID=%s", GSM_MANAGER_UNRECOVERABLE_FAILURE_MSGID,
+-                         "PRIORITY=%d", 3,
+-                         "MESSAGE=Unrecoverable failure in required component %s", app_id,
+-                         NULL);
+-
+         gsm_quit ();
+ }
+ 
+@@ -542,7 +524,6 @@ end_phase (GsmManager *manager)
+                 priv->manager_initialized = TRUE;
+                 /* Wait for systemd if it isn't initialized yet*/
+                 if (priv->systemd_managed && !priv->systemd_initialized) {
+-                        sd_notify (0, "STATUS=GNOME Session Manager waiting for gnome-session-initialized.target (via signal)");
+                         start_next_phase = FALSE;
+                 }
+                 break;
+@@ -1385,8 +1366,6 @@ start_phase (GsmManager *manager)
+                 priv->phase_timeout_id = 0;
+         }
+ 
+-        sd_notifyf (0, "STATUS=GNOME Session Manager phase is %s", phase_num_to_name (priv->phase));
+-
+         switch (priv->phase) {
+         case GSM_MANAGER_PHASE_STARTUP:
+         case GSM_MANAGER_PHASE_EARLY_INITIALIZATION:
+@@ -1394,7 +1373,6 @@ start_phase (GsmManager *manager)
+                 do_phase_startup (manager);
+                 break;
+         case GSM_MANAGER_PHASE_DISPLAY_SERVER:
+-                sd_notify (0, "READY=1");
+                 do_phase_startup (manager);
+                 break;
+         case GSM_MANAGER_PHASE_INITIALIZATION:
+@@ -1405,10 +1383,6 @@ start_phase (GsmManager *manager)
+                 do_phase_startup (manager);
+                 break;
+         case GSM_MANAGER_PHASE_RUNNING:
+-                sd_journal_send ("MESSAGE_ID=%s", GSM_MANAGER_STARTUP_SUCCEEDED_MSGID,
+-                                 "PRIORITY=%d", 5,
+-                                 "MESSAGE=Entering running state",
+-                                 NULL);
+ #ifdef HAVE_X11
+                 gsm_xsmp_server_start_accepting_new_clients (priv->xsmp_server);
+ #endif
+@@ -1426,13 +1400,9 @@ start_phase (GsmManager *manager)
+                 do_phase_query_end_session (manager);
+                 break;
+         case GSM_MANAGER_PHASE_END_SESSION:
+-                sd_notify (0, "STOPPING=1");
+-
+                 do_phase_end_session (manager);
+                 break;
+         case GSM_MANAGER_PHASE_EXIT:
+-                sd_notify (0, "STOPPING=1");
+-
+                 do_phase_exit (manager);
+                 break;
+         default:
+diff --git a/gnome-session/gsm-system.c b/gnome-session/gsm-system.c
+--- a/gnome-session/gsm-system.c
++++ b/gnome-session/gsm-system.c
+@@ -23,7 +23,6 @@
+ 
+ #include "gsm-system.h"
+ 
+-#include "gsm-systemd.h"
+ 
+ 
+ enum {
+@@ -260,13 +259,6 @@ gsm_get_system (void)
+ {
+         static GsmSystem *system = NULL;
+ 
+-        if (system == NULL) {
+-                system = GSM_SYSTEM (gsm_systemd_new ());
+-                if (system != NULL) {
+-                        g_debug ("Using systemd for session tracking");
+-                }
+-        }
+-
+         if (system == NULL) {
+                 system = g_object_new (gsm_system_null_get_type (), NULL);
+                 g_warning ("Using null backend for session tracking");
+diff --git a/gnome-session/main.c b/gnome-session/main.c
+--- a/gnome-session/main.c
++++ b/gnome-session/main.c
+@@ -43,8 +43,6 @@
+ #include "gsm-system.h"
+ #include "gsm-fail-whale.h"
+ 
+-#include <systemd/sd-journal.h>
+-
+ #define GSM_DBUS_NAME "org.gnome.SessionManager"
+ 
+ static gboolean systemd_service = FALSE;
+@@ -554,20 +552,6 @@ main (int argc, char **argv)
+                 exit (0);
+         }
+ 
+-        /* Rebind stdout/stderr to the journal explicitly, so that
+-         * journald picks ups the nicer "gnome-session" as the program
+-         * name instead of whatever shell script GDM happened to use.
+-         */
+-        if (!debug) {
+-                int journalfd;
+-
+-                journalfd = sd_journal_stream_fd (PACKAGE, LOG_INFO, 0);
+-                if (journalfd >= 0) {
+-                        dup2(journalfd, 1);
+-                        dup2(journalfd, 2);
+-                }
+-        }
+-
+         gdm_log_init ();
+         gdm_log_set_debug (debug);
+ 
+diff --git a/gnome-session/meson.build b/gnome-session/meson.build
+--- a/gnome-session/meson.build
++++ b/gnome-session/meson.build
+@@ -35,7 +35,6 @@ sources = files(
+   'gsm-shell.c',
+   'gsm-store.c',
+   'gsm-system.c',
+-  'gsm-systemd.c',
+   'main.c'
+ )
+ 
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -121,9 +121,6 @@ if systemd_userunitdir == ''
+                                                  pkgconfig_define: ['prefix', session_prefix])
+ endif
+ 
+-libsystemd_dep = dependency('libsystemd', version: '>= 209', required: true)
+-session_bin_deps += libsystemd_dep
+-
+ configure_file(
+   output: 'config.h',
+   configuration: config_h
+diff --git a/tools/meson.build b/tools/meson.build
+--- a/tools/meson.build
++++ b/tools/meson.build
+@@ -2,7 +2,6 @@ cflags = ['-DLOCALE_DIR="@0@"'.format(session_localedir)]
+ 
+ programs = [
+   # name, deps, cflags, install_dir
+-  ['gnome-session-ctl', session_bin_deps, cflags, session_libexecdir],
+   ['gnome-session-inhibit', session_deps, cflags, session_bindir],
+ ]
+ 
