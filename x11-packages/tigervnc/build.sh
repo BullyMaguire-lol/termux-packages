@@ -5,7 +5,7 @@ TERMUX_PKG_MAINTAINER="@termux"
 TERMUX_PKG_VERSION=(1.16.2
 # Align the version with `xorg-server` package.
                     21.1.26)
-TERMUX_PKG_REVISION=3
+TERMUX_PKG_REVISION=4
 TERMUX_PKG_SRCURL=("https://github.com/TigerVNC/tigervnc/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz"
                    "https://xorg.freedesktop.org/releases/individual/xserver/xorg-server-${TERMUX_PKG_VERSION[1]}.tar.xz")
 TERMUX_PKG_SHA256=(
@@ -56,7 +56,8 @@ termux_step_pre_configure() {
 	LDFLAGS="${LDFLAGS} -llog -L$_libgcc_path -l:$_libgcc_name"
 
 	local xorg_server_configure_args="$(. $TERMUX_SCRIPTDIR/x11-packages/xorg-server/build.sh; echo $TERMUX_PKG_EXTRA_CONFIGURE_ARGS)"
-	xorg_server_configure_args+=" --disable-xorg --disable-xephyr --disable-kdrive"
+	# Xvnc has no use for glamor or udev
+	xorg_server_configure_args+=" --disable-xorg --disable-xephyr --disable-kdrive --disable-glamor --disable-config-udev"
 	./configure \
 		--host="${TERMUX_HOST_PLATFORM}" \
 		--prefix="${TERMUX_PREFIX}" \

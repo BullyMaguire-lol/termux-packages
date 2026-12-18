@@ -4,16 +4,14 @@ TERMUX_PKG_LICENSE="MIT"
 TERMUX_PKG_MAINTAINER="@termux"
 # Keep version of `tigervnc` package aligned with this package, revbump tigervnc after modifying patches of this package
 TERMUX_PKG_VERSION="21.1.26"
-TERMUX_PKG_REVISION=1
+TERMUX_PKG_REVISION=2
 TERMUX_PKG_SRCURL="https://xorg.freedesktop.org/releases/individual/xserver/xorg-server-${TERMUX_PKG_VERSION}.tar.xz"
 TERMUX_PKG_SHA256=c8609f9cdafde14de7ec7cb406dac9507add1d536df8d3c3e3d3d9c1cd864066
 # We can not update it automatically because tigervnc server version must be aligned with xorg-server.
 TERMUX_PKG_AUTO_UPDATE=false
-TERMUX_PKG_DEPENDS="libandroid-shmem, libdrm, libpciaccess, libpixman, libx11, libxau, libxcvt, libxfont2, libxinerama, libxkbfile, libxshmfence, opengl, openssl, xkeyboard-config, xorg-protocol-txt, xorg-xkbcomp"
-TERMUX_PKG_BUILD_DEPENDS="mesa-dev"
-
-# Needed for Xephyr
-TERMUX_PKG_BUILD_DEPENDS="xcb-util, xcb-util-image, xcb-util-keysyms, xcb-util-renderutil, xcb-util-wm"
+TERMUX_PKG_DEPENDS="libandroid-shmem, libdrm, libepoxy, libpciaccess, libpixman, libudev-zero, libx11, libxau, libxcvt, libxfont2, libxinerama, libxkbfile, libxshmfence, mesa, opengl, openssl, xkeyboard-config, xorg-protocol-txt, xorg-xkbcomp"
+# xcb-util* are needed for Xephyr
+TERMUX_PKG_BUILD_DEPENDS="mesa-dev, xcb-util, xcb-util-image, xcb-util-keysyms, xcb-util-renderutil, xcb-util-wm"
 
 TERMUX_PKG_RECOMMENDS="xf86-video-dummy, xf86-input-void"
 TERMUX_PKG_NO_STATICSPLIT=true
@@ -31,7 +29,7 @@ ac_cv_path_RAWCPP=/usr/bin/cpp
 --enable-xdmcp
 --enable-glx
 --disable-dri
---disable-dri2
+--enable-dri2
 --enable-dri3
 --enable-present
 --disable-tests
@@ -46,11 +44,13 @@ ac_cv_path_RAWCPP=/usr/bin/cpp
 --disable-vbe
 --disable-int10-module
 --enable-libdrm
---disable-pciaccess
+--enable-pciaccess
 --disable-linux-acpi
 --disable-linux-apm
+--enable-config-udev
+--disable-systemd-logind
 --enable-xorg
---disable-glamor
+--enable-glamor
 --disable-dmx
 --enable-xvfb
 --disable-xnest
