@@ -1,0 +1,46 @@
+diff --git a/data/meson.build b/data/meson.build
+--- a/data/meson.build
++++ b/data/meson.build
+@@ -11,7 +11,6 @@ gnome_portal_interfaces = [
+   'org.freedesktop.impl.portal.Background',
+   'org.freedesktop.impl.portal.Clipboard',
+   'org.freedesktop.impl.portal.DynamicLauncher',
+-  'org.freedesktop.impl.portal.FileChooser',
+   'org.freedesktop.impl.portal.GlobalShortcuts',
+   'org.freedesktop.impl.portal.InputCapture',
+   'org.freedesktop.impl.portal.Lockdown',
+diff --git a/src/meson.build b/src/meson.build
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -104,7 +104,6 @@ sources = built_sources + files(
+   'displaystatetracker.c',
+   'dynamic-launcher.c',
+   'fc-monitor.c',
+-  'filechooser.c',
+   'inputcapture.c',
+   'inputcapturedialog.c',
+   'globalshortcuts.c',
+diff --git a/src/xdg-desktop-portal-gnome.c b/src/xdg-desktop-portal-gnome.c
+--- a/src/xdg-desktop-portal-gnome.c
++++ b/src/xdg-desktop-portal-gnome.c
+@@ -49,7 +49,6 @@
+ #include "appchooser.h"
+ #include "background.h"
+ #include "clipboard.h"
+-#include "filechooser.h"
+ #include "globalshortcuts.h"
+ #include "lockdown.h"
+ #include "print.h"
+@@ -123,12 +122,6 @@ on_bus_acquired (GDBusConnection *connection,
+   if (settings_only)
+     return;
+ 
+-  if (!file_chooser_init (connection, &error))
+-    {
+-      g_warning ("error: %s\n", error->message);
+-      g_clear_error (&error);
+-    }
+-
+   if (!access_init (connection, &error))
+     {
+       g_warning ("error: %s\n", error->message);
