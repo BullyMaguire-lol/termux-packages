@@ -1,0 +1,24 @@
+diff --git a/libweston/backend-drm/drm-gbm.c b/libweston/backend-drm/drm-gbm.c
+--- a/libweston/backend-drm/drm-gbm.c
++++ b/libweston/backend-drm/drm-gbm.c
+@@ -583,15 +583,13 @@ drm_gbm_create_bo(struct gbm_device *gbm, struct drm_output *output)
+ 	}
+ 
+ 	/*
+-	 * If we cannot use modifiers to allocate the GBM surface and
+-	 * the GBM device differs from the KMS display device, try to
+-	 * use linear buffers and hope that the allocated GBM surface
+-	 * is correctly displayed on the KMS device.
++	 * If we cannot use modifiers to allocate the buffer, use a linear
++	 * one: the renderer and drm_fb_get_from_dmabuf_attributes() both
++	 * need a buffer whose modifier is known, and linear is the only
++	 * layout that can be asked for without them.
+ 	 */
+-	if (gbm_device_get_fd(gbm) != output->device->kms_device->fd)
+-		output->gbm_bo_flags |= GBM_BO_USE_LINEAR;
+-
+ 	if (!bo) {
++		output->gbm_bo_flags |= GBM_BO_USE_LINEAR;
+ 		bo = gbm_bo_create(gbm, mode->width, mode->height,
+ 				   output->format->format, output->gbm_bo_flags);
+ 	}

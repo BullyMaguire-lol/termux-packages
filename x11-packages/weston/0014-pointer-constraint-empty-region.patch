@@ -1,0 +1,41 @@
+Don't abort when a pointer constraint has nowhere to be
+
+A game can lock or confine the pointer to a region that doesn't overlap its
+surface's input region. With a fullscreen window, or when the region changes
+later, maybe_warp_confined_pointer() then hit an assert and took the whole
+compositor down. A locked pointer now stays where it is, and a confinement
+to nothing is deactivated.
+
+--- a/libweston/input.c
++++ b/libweston/input.c
+@@ -5731,6 +5731,10 @@ maybe_warp_confined_pointer(struct weston_pointer_constraint *constraint)
+ 	struct weston_coord_global cg;
+ 	struct weston_coord_surface cs;
+ 
++	/* enable_pointer_constraint() may have declined. */
++	if (!is_pointer_constraint_enabled(constraint))
++		return;
++
+ 	cs = weston_coord_global_to_surface(constraint->view,
+ 					    constraint->pointer->pos);
+ 
+@@ -5747,7 +5751,18 @@ maybe_warp_confined_pointer(struct weston_pointer_constraint *constraint)
+ 		pixman_region32_intersect(&confine_region,
+ 					  &constraint->surface->input,
+ 					  &constraint->region);
+-		assert(pixman_region32_not_empty(&confine_region));
++		if (!pixman_region32_not_empty(&confine_region)) {
++			/* The client's region and the surface's input region
++			 * don't overlap: there is nowhere to warp to. A locked
++			 * pointer stays where it is; a pointer can't be
++			 * confined to nothing, so let it go. */
++			pixman_region32_fini(&confine_region);
++			wl_array_release(&borders);
++			if (pointer_constraint_get_type(constraint) ==
++			    POINTER_CONSTRAINT_TYPE_CONFINE)
++				disable_pointer_constraint(constraint);
++			return;
++		}
+ 		region_to_outline(&confine_region, &borders);
+ 		pixman_region32_fini(&confine_region);
+ 
