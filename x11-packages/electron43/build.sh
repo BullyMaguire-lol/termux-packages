@@ -4,6 +4,7 @@ TERMUX_PKG_LICENSE="MIT, BSD 3-Clause"
 TERMUX_PKG_MAINTAINER="@licy183"
 _CHROMIUM_VERSION=150.0.7871.250
 TERMUX_PKG_VERSION="43.10.2"
+TERMUX_PKG_REVISION=1
 TERMUX_PKG_SRCURL="git+https://github.com/electron/electron"
 TERMUX_PKG_DEPENDS="atk, cups, dbus, fontconfig, gtk3, krb5, libc++, libevdev, libxkbcommon, libminizip, libnss, libx11, mesa, openssl, pango, pipewire, pulseaudio, xdg-utils, zlib"
 TERMUX_PKG_BUILD_DEPENDS="electron43-host-tools, libnotify, libffi-static"
@@ -274,7 +275,8 @@ angle_enable_abseil = false
 use_libpci = false
 use_alsa = false
 use_pulseaudio = true
-rtc_use_pipewire = false
+rtc_use_pipewire = true
+rtc_link_pipewire = true
 use_vaapi = false
 # See comments on Chromium package
 is_cfi = false
