@@ -1,0 +1,68 @@
+name: KDE release
+
+# Puts this branch's finished builds on the "kde" release page:
+#   git push -f origin dev/kwin-wayland:kde-release
+# Nothing is built here. Try the build on a phone before pushing.
+on:
+  push:
+    branches:
+    - kde-release
+
+permissions: {} # none
+
+concurrency:
+  group: kde-release
+
+jobs:
+  release:
+    permissions:
+      contents: write # the release page
+      actions: read # the builds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        filter: blob:none
+
+    - name: Collect the packages
+      run: .github/kde-release/collect.sh kde-debs
+
+    - name: Check them against today's Termux
+      run: .github/kde-release/check.sh kde-debs
+
+    - name: Put them on the page
+      run: |
+        tar cf kde-aarch64.tar kde-debs
+        plasma="$(dpkg-deb -f kde-debs/kwin_*.deb Version)"
+        sed -e "s|{{PLASMA}}|${plasma%-*}|" \
+            -e "s|{{DATE}}|$(date -u +'%-d %B %Y')|" \
+            -e "s|{{SHORT}}|${GITHUB_SHA::10}|" \
+            -e "s|{{COMMIT}}|$GITHUB_SERVER_URL/$GH_REPO/commit/$GITHUB_SHA|" \
+            -e "s|{{URL}}|$GITHUB_SERVER_URL/$GH_REPO/releases/download/kde/kde-aarch64.tar|" \
+            .github/kde-release/page.md > page.md
+
+        gh release view kde > /dev/null 2>&1 \
+          || gh release create kde --title "KDE Plasma for Chameleon" --notes-file page.md
+
+        # the build that is there now stays as the previous one
+        asset() {
+          gh api "repos/$GH_REPO/releases/tags/kde" --jq ".assets[] | select(.name == \"$1\") | .id"
+        }
+        rename() {
+          gh api -X PATCH "repos/$GH_REPO/releases/assets/$1" -f name="$2" > /dev/null
+        }
+        mv kde-aarch64.tar kde-aarch64-new.tar
+        gh release upload kde kde-aarch64-new.tar --clobber
+        now="$(asset kde-aarch64.tar)"
+        if [ -n "$now" ]; then
+          gh release delete-asset kde kde-aarch64-previous.tar --yes || true
+          rename "$now" kde-aarch64-previous.tar
+        fi
+        rename "$(asset kde-aarch64-new.tar)" kde-aarch64.tar
+        gh release edit kde --notes-file page.md
